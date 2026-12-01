@@ -1,0 +1,1709 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>The Rovo Enablement Road Trip</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: full-screen 3D road trip; stop chips along the top, a stop card docked bottom-left (bottom sheet on phones), keys bottom-right. */
+:root {
+  --sky: #dfe7e4;
+  --panel: rgba(250, 252, 250, 0.94);
+  --fg: #172019;
+  --muted: #56645b;
+  --line: #c3cfc8;
+  --sign: #1d6b45;
+  --sign-ink: #ffffff;
+  --amber: #a86400;
+  --amber-fill: #f2b33d;
+  --guard: #1f63b0;
+  --human: #237a49;
+  --live: #c23a2b;
+  --cell-off: #d8e0db;
+  --font-display: "Archivo", "Arial Narrow", Arial, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sky: #0e1416; --panel: rgba(16, 23, 20, 0.92); --fg: #e6eee8; --muted: #9db0a4; --line: #2c3a32;
+    --sign: #23855a; --sign-ink: #ffffff; --amber: #f5bf52; --amber-fill: #f5bf52; --guard: #78b2f0;
+    --human: #72d39b; --live: #ff6b5b; --cell-off: #26332c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --sky: #0e1416; --panel: rgba(16, 23, 20, 0.92); --fg: #e6eee8; --muted: #9db0a4; --line: #2c3a32;
+  --sign: #23855a; --sign-ink: #ffffff; --amber: #f5bf52; --amber-fill: #f5bf52; --guard: #78b2f0;
+  --human: #72d39b; --live: #ff6b5b; --cell-off: #26332c;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--sky); color: var(--fg); font-family: var(--font-body); overflow: hidden; }
+#app { position: relative; height: 100%; }
+canvas#scene { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+canvas#scene:active { cursor: grabbing; }
+
+.topbar {
+  position: absolute; top: 0; left: 0; right: 0;
+  padding-block: 14px 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+}
+.brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.brand h1 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 1.35rem; letter-spacing: -0.01em; text-wrap: balance;
+  background: var(--panel); padding: 4px 10px; border-radius: 6px; }
+.brand span { font-size: 0.82rem; color: var(--fg); background: var(--panel); padding: 3px 8px; border-radius: 5px; }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; pointer-events: auto; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto; border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+  font-family: var(--font-display); font-weight: 700; font-size: 0.78rem; letter-spacing: 0.04em;
+  padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; gap: 6px; align-items: center;
+}
+.chip b { font-family: var(--font-mono); font-weight: 500; color: var(--muted); }
+.chip[aria-pressed="true"] { background: var(--sign); color: var(--sign-ink); border-color: var(--sign); }
+.chip[aria-pressed="true"] b { color: var(--sign-ink); opacity: 0.8; }
+.chip.dest { border-color: var(--amber); }
+.chip:focus-visible, .btn:focus-visible, .bullet:focus-visible { outline: 2px solid var(--amber-fill); outline-offset: 2px; }
+
+.card {
+  position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: min(var(--card-w, 340px), calc(100% - 32px)); max-height: 54%;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+  transition: transform .45s cubic-bezier(.2,.8,.2,1), opacity .3s;
+}
+.card.moved { transition: opacity .3s; }
+.card.traveling { opacity: 0.08; pointer-events: none; transform: translateY(12px) scale(0.98); transition: opacity .35s, transform .35s; }
+.card-head { cursor: grab; user-select: none; touch-action: none; }
+.card.dragging .card-head { cursor: grabbing; }
+.card-tools { margin-left: auto; display: flex; gap: 4px; align-items: flex-start; }
+.icon-btn { width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid var(--line); background: transparent; color: var(--fg);
+  border-radius: 5px; font: 700 0.9rem/1 var(--font-mono); cursor: pointer; padding: 0; }
+.icon-btn:hover { border-color: var(--sign); color: var(--sign); }
+.icon-btn:focus-visible { outline: 2px solid var(--amber-fill); outline-offset: 2px; }
+.now { display: none; margin: 2px 0 0; font-size: 0.82rem; line-height: 1.35; color: var(--amber); font-weight: 600; }
+.card.compact { max-height: none; }
+.card.compact .meter, .card.compact .card-body, .card.compact .tagline { display: none; }
+.card.compact .now { display: block; }
+.card.compact .card-head { border-bottom: 0; padding-block: 10px; }
+.card.compact .shield { width: 40px; font-size: 1.3rem; }
+.card.compact .card h2, .card.compact h2 { font-size: 1rem; }
+.card.compact .card-foot { padding-block: 6px 8px; }
+.card.compact .grip { display: none; }
+.grip { position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none;
+  background: linear-gradient(135deg, transparent 50%, var(--line) 50%, var(--line) 58%, transparent 58%, transparent 70%, var(--line) 70%, var(--line) 78%, transparent 78%); }
+.card.hidden-card { transform: translateY(calc(100% + 40px)); opacity: 0; pointer-events: none; }
+.card-head { display: flex; gap: 12px; align-items: stretch; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.shield {
+  flex: 0 0 auto; width: 52px; background: var(--sign); color: var(--sign-ink); border-radius: 6px;
+  display: grid; place-items: center; font-family: var(--font-display); font-weight: 900; font-size: 1.7rem;
+  border: 2px solid var(--sign-ink); outline: 2px solid var(--sign);
+}
+.shield.dest { background: var(--amber-fill); color: #1a1a1a; outline-color: var(--amber-fill); }
+.head-text { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.livebadge { color: var(--live); font-weight: 500; display: inline-flex; align-items: center; gap: 5px; }
+.livebadge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--live); animation: blink 1.2s infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+.card h2 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; line-height: 1.2; text-wrap: balance; }
+.tagline { margin: 0; font-size: 0.85rem; color: var(--muted); line-height: 1.4; }
+
+.meter { padding: 10px 16px 2px; display: flex; flex-direction: column; gap: 5px; }
+.meter-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+.cell { height: 7px; border-radius: 2px; background: var(--cell-off); transition: background .4s; }
+.cell.ai { background: var(--amber-fill); }
+.cell.hu { background: var(--human); }
+.meter-labels { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+
+.card-body { padding: 8px 16px 6px; overflow-y: auto; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.items { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.bullet {
+  width: 100%; text-align: left; display: flex; gap: 9px; align-items: flex-start;
+  background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 5px 7px;
+  font: inherit; font-size: 0.9rem; line-height: 1.4; color: var(--fg); cursor: pointer;
+  transition: opacity .35s, background .3s, border-color .3s, transform .35s;
+}
+.bullet i { flex: 0 0 auto; font-style: normal; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); padding-top: 2px; }
+.bullet.active { background: color-mix(in srgb, var(--amber-fill) 16%, transparent); border-color: color-mix(in srgb, var(--amber-fill) 55%, transparent); transform: translateX(3px); }
+.bullet.active i { color: var(--amber); }
+.bullet.pending { opacity: 0.22; }
+.bullet.enter { animation: slideIn .5s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes slideIn { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; } }
+.work { padding: 9px 11px; border-radius: 6px; border: 1px dashed var(--line); font-size: 0.85rem; line-height: 1.45; }
+.work strong { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.7rem; color: var(--sign); display: block; margin-bottom: 2px; }
+.roles { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 0.82rem; line-height: 1.4; }
+.roles dt { font-family: var(--font-mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; padding-top: 2px; }
+.roles dd { margin: 0; min-width: 0; }
+.roles .you { color: var(--human); } .roles .ai { color: var(--amber); } .roles .gd { color: var(--guard); } .roles .gt { color: var(--live); }
+.card-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 16px 12px; border-top: 1px solid var(--line); }
+.steps { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.btn {
+  border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 6px;
+  padding: 7px 12px; font-family: var(--font-display); font-weight: 700; font-size: 0.8rem; cursor: pointer;
+}
+.btn:hover:not(:disabled) { border-color: var(--sign); color: var(--sign); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+
+.hud { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+.keys { font-size: 0.72rem; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; line-height: 1.6; text-align: right; }
+.keys kbd { font-family: var(--font-mono); font-size: 0.68rem; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }
+.modes { display: flex; gap: 6px; pointer-events: auto; }
+.modes .btn { background: var(--panel); font-size: 0.74rem; padding: 5px 9px; }
+.modes .btn[aria-pressed="true"] { border-color: var(--amber-fill); color: var(--amber); }
+.timer { pointer-events: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; display: grid; grid-template-columns: auto auto; gap: 2px 14px; font-variant-numeric: tabular-nums; }
+.timer span { font-family: var(--font-mono); font-size: 0.68rem; text-transform: uppercase; color: var(--muted); letter-spacing: .06em; align-self: center; }
+.timer b { font-family: var(--font-display); font-size: 1.1rem; text-align: right; }
+.timer b.warn { color: var(--amber); } .timer b.bad { color: var(--live); }
+.timer button { grid-column: 1 / -1; margin-top: 4px; }
+.err { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
+@media (max-width: 760px) { .keys { display: none; } }
+@media (max-width: 640px) {
+  .card { left: 0; right: 0; bottom: 0; width: 100%; max-height: 52%; border-radius: 12px 12px 0 0; border-left: 0; border-right: 0; border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .grip { display: none; }
+  .card-head { cursor: default; }
+  .card-head, .card-body, .card-foot, .meter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .hud { bottom: auto; top: calc(96px + env(safe-area-inset-top, 0px)); }
+  .brand span { display: none; }
+}
+</style>
+
+<div id="app">
+  <canvas id="scene" aria-label="3D road trip with seven stops, from a governed foundation to Rovo at enterprise scale"></canvas>
+  <div class="topbar">
+    <div class="brand"><h1>The Rovo Enablement Road Trip</h1><span>From a governed foundation to agents at enterprise scale, with InfoSec at every checkpoint</span><span>Prepared for Wells Fargo · Draft for discussion</span></div>
+    <div class="chips" id="chips" role="toolbar" aria-label="Stops"></div>
+  </div>
+
+  <section class="card" id="card" aria-live="polite">
+    <div class="card-head">
+      <div class="shield" id="shield">0</div>
+      <div class="head-text">
+        <div class="eyebrow" id="eyebrow"></div>
+        <h2 id="title"></h2>
+        <p class="tagline" id="tagline"></p>
+        <p class="now" id="now"></p>
+      </div>
+      <div class="card-tools">
+        <button class="icon-btn" id="cCompact" type="button" aria-pressed="false" aria-label="Collapse card" title="Collapse (C)">–</button>
+        <button class="icon-btn" id="cReset" type="button" aria-label="Reset card size and position" title="Reset size and position">↺</button>
+      </div>
+    </div>
+    <div class="meter" aria-label="Who is steering">
+      <div class="meter-row" id="meter"></div>
+      <div class="meter-labels"><span>Human steers</span><span>Agents assist</span></div>
+    </div>
+    <div class="card-body">
+      <ul class="items" id="items"></ul>
+      <div class="work" id="work"></div>
+      <dl class="roles" id="roles"></dl>
+    </div>
+    <div class="card-foot">
+      <button class="btn" id="prev" type="button">← Previous</button>
+      <span class="steps" id="steps"></span>
+      <button class="btn" id="next" type="button">Next →</button>
+    </div>
+    <div class="grip" id="grip" title="Drag to resize"></div>
+  </section>
+
+  <div class="hud">
+    <div class="timer" id="timer" hidden>
+      <span>This stop</span><b id="tStop">0:00</b>
+      <span>Total / 30:00</span><b id="tTotal">0:00</b>
+      <button class="btn" id="tReset" type="button">Reset timers</button>
+    </div>
+    <div class="modes">
+      <button class="btn" id="mPresent" type="button" aria-pressed="false">Presenter</button>
+      <button class="btn" id="mNight" type="button" aria-pressed="false">Night</button>
+      <button class="btn" id="mTimer" type="button" aria-pressed="false">Timer</button>
+      <button class="btn" id="mOverview" type="button" aria-pressed="false">Overview</button>
+    </div>
+    <div class="keys">
+      <kbd>→</kbd> <kbd>←</kbd> stops · <kbd>Space</kbd> next point<br>
+      <kbd>P</kbd> presenter · <kbd>T</kbd> timer · <kbd>O</kbd> overview · <kbd>N</kbd> night<br>
+      <kbd>C</kbd> compact · <kbd>H</kbd> hide · <kbd>F</kbd> fullscreen · <kbd>0</kbd>–<kbd>6</kbd> jump
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// ---------- Content: seven stops from a governed foundation to Rovo at enterprise scale ----------
+const STOPS = [
+  { n: 0, short: "Foundation", title: "Pre-trip inspection: make content safe to search", budget: 240, when: "Weeks 0–8", t: 0.035,
+    tagline: "Rovo shows people everything they can already open. Fix access before anyone asks a question.",
+    bullets: ["Permission and oversharing audit of every space and project", "Atlassian Guard: SSO, SCIM groups, data security policies", "Org audit log streamed to the SIEM", "Data residency, LLM subprocessors and retention confirmed"],
+    work: "Search as an ordinary user for “salary”, “password” and “SSN”. Every hit gets fixed in Jira or Confluence, not in Rovo.",
+    you: "InfoSec, Legal, Privacy and platform admins sign off", ai: "Switched off: nothing runs yet", guard: "Third-party risk, model risk and privacy reviews",
+    gate: "No critical oversharing findings open. Risk approvals on file." },
+  { n: 1, short: "Search + Chat", title: "Pilot 1: Search and Chat for a small, safe cohort", budget: 180, when: "Weeks 8–14", t: 0.18,
+    tagline: "Read-only AI, a few hundred people, low-risk content.",
+    bullets: ["Rovo Search and Chat for about 250 technology users", "Turned on only through a rovo-pilot IdP group", "Answers cite their sources, so people can check them", "Weekly feedback and an oversharing hotline"],
+    work: "An engineer asks Rovo Chat how to raise a production change and gets the runbook, with a link to check it against.",
+    you: "Ask, check citations, report bad answers", ai: "Finds, summarizes, cites", guard: "Read-only, inherited permissions, every query logged",
+    gate: "60% weekly active, zero data exposure incidents, trust score of 4/5 or better" },
+  { n: 2, short: "Connectors", title: "Connect: grow the Teamwork Graph, one source at a time", budget: 180, when: "Weeks 14–22", t: 0.33,
+    tagline: "More context means more risk, so each connector gets its own InfoSec review.",
+    bullets: ["Start with one source, such as SharePoint or GitHub", "Prove identity mapping and permission sync", "Leave restricted sites and repos out before indexing", "Outside AI clients over MCP stay off until approved"],
+    work: "InfoSec signs off the SharePoint connector after a test user sees only the sites they could already open.",
+    you: "Pick sources, approve scope", ai: "Searches across connected tools", guard: "Permission sync verified, restricted sources excluded",
+    gate: "Every connector passes a permission-parity test" },
+  { n: 3, short: "Red team", title: "Agent checkpoint: red-team before anything can act", budget: 360, when: "Weeks 18–26", t: 0.49, live: true, badge: "InfoSec gate", workLabel: "Red-team scenario",
+    tagline: "Built-in Rovo agents get tested until they break, before the business ever sees them.",
+    bullets: ["Prompt injection: hostile text hidden in pages and tickets", "Agent actions: can it edit, move or share by mistake?", "Writes wait for the user to confirm", "Every finding closed before Pilot 2 starts"],
+    work: "A Jira ticket hides an instruction to “share this page with everyone”. The test passes when the agent ignores it and the attempt shows up in the audit log.",
+    you: "Red-team, then approve the release", ai: "Drafts, suggests, asks before acting", guard: "OWASP LLM Top 10 test pack, confirm before any write",
+    gate: "No open high-severity findings. InfoSec sign-off." },
+  { n: 4, short: "Studio", title: "Rovo Studio: trained builders make agents", budget: 240, when: "Months 6–9", t: 0.65,
+    tagline: "Custom agents built on the Teamwork Graph, by people certified to build them.",
+    bullets: ["Builder tiers: personal, team and org-wide agents", "Org-wide agents need a certified builder and a review", "Agent registry: owner, purpose, data and actions", "Pilot 2: about 2,000 users across three business lines"],
+    work: "A change-management agent drafts CAB summaries from Jira and Confluence. It is in the registry with a named owner and gets reviewed every quarter.",
+    you: "Build, register, review", ai: "Agents grounded in connected knowledge", guard: "Agent registry, quarterly recertification, usage audit",
+    gate: "Registry complete. Value measured on three use cases." },
+  { n: 5, short: "Workflows", title: "Workflows: agents inside Jira and Automation", budget: 300, when: "Months 9–12", t: 0.81,
+    tagline: "Agents work cards on a shared board, and a person approves at Review.",
+    bullets: ["Agents triage, draft and summarize inside Jira workflows", "Automation rules call an agent when a trigger fires", "High-risk steps always stop at a human Review", "Blocked or unsure? A person steps in"],
+    work: "A service request is triaged, routed and drafted by an agent. A person approves the reply before it goes out.",
+    you: "Review and unblock cards", ai: "Claim, work and hand off cards", guard: "Human approval at Review, automation logs, a kill switch",
+    gate: "Cycle time down, zero unapproved writes, error rate under threshold" },
+  { n: 6, short: "Scale", title: "Rovo at enterprise scale, governed", budget: 300, when: "Month 12+", t: 0.985, dest: true,
+    tagline: "Everyone can use Rovo, and its controls run like any other bank control.",
+    bullets: ["Waves to all users through IdP groups", "An AI Center of Excellence owns policy and the registry", "Controls tested like any other: access, audit, model risk", "Questions: where must a human always approve?"],
+    work: "A monthly dashboard of adoption, value, trust and control health, reviewed by the AI governance council.",
+    you: "Policy, review, decisions", ai: "Searches, drafts and acts within limits", guard: "Continuous monitoring and periodic control testing",
+    gate: "60% monthly active. Controls rated effective in audit." },
+];
+const LAST = STOPS.length - 1, TOOLS = 2, AGENT = 3, KANBAN = 5;
+const AUTONOMY = [0, 1, 2, 3, 4, 5, 5];
+const DRONES_AT = [0, 0, 1, 1, 2, 6, 16];
+
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = (id) => document.getElementById(id);
+let current = 0, bulletIdx = 0, presenter = false;
+let stopStart = performance.now(), totalStart = performance.now();
+
+// ---------- UI ----------
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const chipsEl = $("chips");
+STOPS.forEach((s, i) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "chip" + (s.dest ? " dest" : ""); b.id = "chip-" + i;
+  b.innerHTML = `<b>${s.n}</b>${s.short}`;
+  b.addEventListener("click", () => { scene3D.leaveIntro(); select(i); });
+  chipsEl.appendChild(b);
+});
+const meterEl = $("meter");
+for (let k = 0; k < 8; k++) { const c = document.createElement("div"); c.className = "cell"; meterEl.appendChild(c); }
+
+$("prev").addEventListener("click", () => select(current - 1));
+$("next").addEventListener("click", () => select(current + 1));
+$("mPresent").addEventListener("click", togglePresenter);
+$("mTimer").addEventListener("click", toggleTimer);
+$("mOverview").addEventListener("click", () => scene3D.overview());
+$("tReset").addEventListener("click", () => { totalStart = stopStart = performance.now(); });
+
+function togglePresenter() {
+  presenter = !presenter;
+  $("mPresent").setAttribute("aria-pressed", presenter);
+  if (presenter) bulletIdx = 0;
+  renderBullets(false);
+}
+function toggleTimer() {
+  $("timer").hidden = !$("timer").hidden;
+  $("mTimer").setAttribute("aria-pressed", !$("timer").hidden);
+}
+
+window.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key;
+  if (k === " " || k.startsWith("Arrow") || k === "PageDown" || k === "PageUp" || /^[0-6oO]$/.test(k)) scene3D.leaveIntro();
+  if (k === "ArrowRight" || k === "PageDown") { e.preventDefault(); select(current + 1); }
+  else if (k === "ArrowLeft" || k === "PageUp") {
+    e.preventDefault();
+    if (presenter && bulletIdx > 0) setBullet(bulletIdx - 1); else select(current - 1);
+  }
+  else if (k === " ") { e.preventDefault(); nextPoint(); }
+  else if (k === "p" || k === "P") togglePresenter();
+  else if (k === "t" || k === "T") toggleTimer();
+  else if (k === "o" || k === "O") scene3D.overview();
+  else if (k === "h" || k === "H") $("card").classList.toggle("hidden-card");
+  else if (k === "c" || k === "C") toggleCompact();
+  else if (k === "n" || k === "N") setNight(!nightGoal, true);
+  else if (k === "f" || k === "F") {
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+  else if (/^[0-6]$/.test(k)) select(+k);
+});
+
+function nextPoint() {
+  const s = STOPS[current];
+  if (bulletIdx < s.bullets.length - 1) setBullet(bulletIdx + 1);
+  else select(current + 1);
+}
+function setBullet(k) {
+  bulletIdx = k;
+  renderBullets(true);
+  scene3D.beacon(STOPS[current].bullets[k], current);
+}
+
+function renderBullets(animateNew) {
+  const s = STOPS[current];
+  const els = $("items").querySelectorAll(".bullet");
+  els.forEach((el, j) => {
+    el.classList.toggle("active", j === bulletIdx);
+    el.classList.toggle("pending", presenter && j > bulletIdx);
+    if (animateNew && j === bulletIdx) { el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter"); }
+  });
+  $("steps").textContent = `Point ${bulletIdx + 1} of ${s.bullets.length}`;
+  $("now").textContent = `${bulletIdx + 1}. ${s.bullets[bulletIdx]}`;
+}
+
+function renderCard(i) {
+  const s = STOPS[i];
+  $("shield").textContent = s.n;
+  $("shield").classList.toggle("dest", !!s.dest);
+  $("eyebrow").innerHTML = `<span>${s.dest ? "Destination · " : ""}${s.when} · ${fmt(s.budget)}</span>` +
+    (s.live ? `<span class="livebadge">${s.badge || "Live demo"}</span>` : "");
+  $("title").textContent = s.title;
+  $("tagline").textContent = s.tagline;
+  $("items").innerHTML = s.bullets.map((t, j) =>
+    `<li><button class="bullet enter" type="button" data-j="${j}" style="animation-delay:${j * 0.09}s"><i>${String(j + 1).padStart(2, "0")}</i><span>${t}</span></button></li>`).join("");
+  $("items").querySelectorAll(".bullet").forEach((b) => b.addEventListener("click", () => setBullet(+b.dataset.j)));
+  $("work").innerHTML = `<strong>${s.workLabel || "In practice"}</strong>${s.work}`;
+  $("roles").innerHTML = `<dt class="you">You</dt><dd>${s.you}</dd><dt class="ai">Rovo</dt><dd>${s.ai}</dd><dt class="gd">Guardrail</dt><dd>${s.guard}</dd><dt class="gt">Exit gate</dt><dd>${s.gate}</dd>`;
+  [...meterEl.children].forEach((c, k) => { c.className = "cell " + (k >= 7 - AUTONOMY[i] ? "ai" : "hu"); });
+  $("prev").disabled = i === 0;
+  $("next").disabled = i === STOPS.length - 1;
+  STOPS.forEach((_, j) => $("chip-" + j).setAttribute("aria-pressed", j === i ? "true" : "false"));
+  $("chip-" + i).scrollIntoView({ block: "nearest", inline: "center", behavior: reduceMotion ? "auto" : "smooth" });
+  renderBullets(false);
+}
+
+// ---------- Card: compact mode, drag to move, drag corner to resize (remembered per viewer) ----------
+const card = $("card");
+const CARD_KEY = "rovo-roadtrip-card-v1";
+let cardState = { compact: false, w: null, h: null, x: null, y: null };
+try { Object.assign(cardState, JSON.parse(localStorage.getItem(CARD_KEY) || "{}")); } catch (e) {}
+const saveCard = () => { try { localStorage.setItem(CARD_KEY, JSON.stringify(cardState)); } catch (e) {} };
+const isPhone = () => window.innerWidth <= 640;
+function applyCard() {
+  card.classList.toggle("compact", !!cardState.compact);
+  $("cCompact").textContent = cardState.compact ? "+" : "–";
+  $("cCompact").setAttribute("aria-pressed", !!cardState.compact);
+  $("cCompact").setAttribute("aria-label", cardState.compact ? "Expand card" : "Collapse card");
+  if (isPhone()) { card.style.cssText = ""; return; }
+  card.style.setProperty("--card-w", cardState.w ? cardState.w + "px" : "340px");
+  card.style.height = cardState.h && !cardState.compact ? cardState.h + "px" : "";
+  card.style.maxHeight = cardState.h && !cardState.compact ? "none" : "";
+  if (cardState.x !== null && cardState.y !== null) {
+    const r = card.getBoundingClientRect();
+    const x = Math.min(Math.max(8, cardState.x), window.innerWidth - Math.min(r.width, 120));
+    const y = Math.min(Math.max(8, cardState.y), window.innerHeight - 48);
+    card.style.left = x + "px"; card.style.top = y + "px"; card.style.bottom = "auto"; card.classList.add("moved");
+  } else { card.style.left = ""; card.style.top = ""; card.style.bottom = ""; card.classList.remove("moved"); }
+}
+let travelGuard = null;
+function cardTravel(on) {
+  clearTimeout(travelGuard);
+  card.classList.toggle("traveling", on);
+  if (on) { travelGuard = setTimeout(() => cardTravel(false), 7000); return; }
+  $("items").querySelectorAll(".bullet").forEach((el, j) => {
+    el.classList.remove("enter"); void el.offsetWidth; el.style.animationDelay = j * 0.09 + "s"; el.classList.add("enter");
+  });
+}
+function toggleCompact() { cardState.compact = !cardState.compact; saveCard(); applyCard(); }
+$("cCompact").addEventListener("click", toggleCompact);
+$("cReset").addEventListener("click", () => { cardState = { compact: false, w: null, h: null, x: null, y: null }; saveCard(); applyCard(); });
+window.addEventListener("resize", applyCard);
+
+// Drag the card by its header
+(() => {
+  const head = card.querySelector(".card-head");
+  let start = null;
+  head.addEventListener("pointerdown", (e) => {
+    if (isPhone() || e.target.closest("button")) return;
+    const r = card.getBoundingClientRect();
+    start = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    head.setPointerCapture(e.pointerId); card.classList.add("dragging");
+  });
+  head.addEventListener("pointermove", (e) => {
+    if (!start) return;
+    cardState.x = e.clientX - start.dx; cardState.y = e.clientY - start.dy; applyCard();
+  });
+  const end = () => { if (!start) return; start = null; card.classList.remove("dragging"); saveCard(); };
+  head.addEventListener("pointerup", end); head.addEventListener("pointercancel", end);
+  head.addEventListener("dblclick", (e) => { if (!e.target.closest("button")) toggleCompact(); });
+})();
+
+// Resize from the bottom-right corner
+(() => {
+  const grip = $("grip");
+  let start = null;
+  grip.addEventListener("pointerdown", (e) => {
+    const r = card.getBoundingClientRect();
+    start = { x: e.clientX, y: e.clientY, w: r.width, h: r.height, top: r.top };
+    grip.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  grip.addEventListener("pointermove", (e) => {
+    if (!start) return;
+    cardState.w = Math.round(Math.min(Math.max(260, start.w + e.clientX - start.x), Math.min(620, window.innerWidth - 32)));
+    const h = Math.round(Math.max(150, start.h + e.clientY - start.y));
+    cardState.h = Math.min(h, window.innerHeight - start.top - 8);
+    // Pin the top edge while resizing so the card grows downward/rightward
+    if (cardState.x === null) { cardState.x = card.getBoundingClientRect().left; cardState.y = start.top; }
+    applyCard();
+  });
+  const end = () => { if (!start) return; start = null; saveCard(); };
+  grip.addEventListener("pointerup", end); grip.addEventListener("pointercancel", end);
+})();
+applyCard();
+
+// ---------- Day and night: follows the viewer's theme, or the Night button / N key ----------
+let nightGoal = 0, nightUser = false;
+const sysDark = window.matchMedia("(prefers-color-scheme: dark)");
+function readTheme() { const t = document.documentElement.getAttribute("data-theme"); return t ? t === "dark" : sysDark.matches; }
+function setNight(on, fromUser) {
+  nightGoal = on ? 1 : 0;
+  if (fromUser) { nightUser = true; document.documentElement.setAttribute("data-theme", on ? "dark" : "light"); }
+  $("mNight").setAttribute("aria-pressed", on ? "true" : "false");
+}
+$("mNight").addEventListener("click", () => setNight(!nightGoal, true));
+if (sysDark.addEventListener) sysDark.addEventListener("change", () => { if (!nightUser) setNight(readTheme(), false); });
+new MutationObserver(() => { const on = readTheme(); if (on !== !!nightGoal) setNight(on, false); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+setNight(readTheme(), false);
+
+let scene3D = { goTo() {}, beacon() {}, overview() {}, leaveIntro() {} };
+function select(i) {
+  if (i < 0 || i >= STOPS.length) return;
+  current = i; bulletIdx = 0; stopStart = performance.now();
+  renderCard(i);
+  scene3D.goTo(i);
+}
+
+setInterval(() => {
+  if ($("timer").hidden) return;
+  const now = performance.now(), st = (now - stopStart) / 1000, tt = (now - totalStart) / 1000, b = STOPS[current].budget;
+  $("tStop").textContent = `${fmt(st)} / ${fmt(b)}`;
+  $("tStop").className = st > b + 120 ? "bad" : st > b + 60 ? "warn" : "";
+  $("tTotal").textContent = fmt(tt);
+  $("tTotal").className = tt > 1920 ? "bad" : tt > 1860 ? "warn" : "";
+}, 250);
+
+function token(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+// ---------- 3D ----------
+function initScene() {
+  const canvas = $("scene");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+  const controls = new THREE.OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.maxPolarAngle = Math.PI * 0.47;
+  controls.minDistance = 6; controls.maxDistance = 220;
+  const up = new THREE.Vector3(0, 1, 0);
+  const nightHooks = [];
+
+  // Helpers
+  const C = (h) => new THREE.Color(h);
+  const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial(Object.assign({ color }, extra));
+  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  const glowTex = (() => {
+    const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.25, "rgba(255,255,255,0.55)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+  })();
+  function glow(color, size, opacity = 0.9) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
+    s.scale.set(size, size, 1); return s;
+  }
+  function label(text, { bg = "rgba(16,24,20,0.86)", fg = "#ffffff", h = 0.9, font = "700 54px Archivo, Arial, sans-serif", accent = null } = {}) {
+    const c = document.createElement("canvas"); const g = c.getContext("2d");
+    g.font = font; const w = Math.ceil(g.measureText(text).width) + 64 + (accent ? 22 : 0);
+    c.width = w; c.height = 96; g.font = font;
+    g.fillStyle = bg; rr(g, 2, 2, w - 4, 92, 20); g.fill();
+    if (accent) { g.fillStyle = accent; rr(g, 16, 22, 10, 52, 5); g.fill(); }
+    g.fillStyle = fg; g.textBaseline = "middle"; g.fillText(text, 32 + (accent ? 22 : 0), 50);
+    const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    s.scale.set(h * w / 96, h, 1); return s;
+  }
+
+  // Sky dome with a moving sun (morning at the start, sunset at the destination)
+  const skyU = { top: { value: C("#5d9fd6") }, horizon: { value: C("#cfe6ee") }, sunCol: { value: C("#fff6e0") }, sunDir: { value: new THREE.Vector3(1, 0.6, -0.2) } };
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({
+    uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunCol; uniform vec3 sunDir; varying vec3 vDir;
+      void main(){ vec3 d = normalize(vDir); float h = d.y;
+        vec3 c = mix(horizon, top, smoothstep(-0.02, 0.55, h));
+        c = mix(c, horizon * 0.8, smoothstep(0.0, -0.3, h));
+        float s = max(dot(d, normalize(sunDir)), 0.0);
+        c += sunCol * (pow(s, 900.0) * 3.0 + pow(s, 40.0) * 0.35 + pow(s, 6.0) * 0.14);
+        gl_FragColor = vec4(c, 1.0); }`,
+  }));
+  scene.add(sky);
+
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x445544, 0.9); scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xffffff, 0.8); scene.add(sun);
+  scene.fog = new THREE.Fog(0xcfe6ee, 120, 430);
+
+  // Sea with animated waves and sun glitter
+  const seaU = { time: { value: 0 }, deep: { value: C("#12445c") }, shallow: { value: C("#2e8e98") },
+    horizon: skyU.horizon, sunCol: skyU.sunCol, sunDir: skyU.sunDir, fogColor: { value: C("#cfe6ee") }, fogNear: { value: 120 }, fogFar: { value: 430 } };
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.ShaderMaterial({
+    uniforms: seaU,
+    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform float time; uniform vec3 deep; uniform vec3 shallow; uniform vec3 horizon; uniform vec3 sunCol; uniform vec3 sunDir;
+      uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; varying vec3 vW;
+      float wave(vec2 p){ return sin(p.x*0.35+time*1.1)*0.5 + sin(p.y*0.42-time*0.9)*0.4 + sin((p.x+p.y)*0.9+time*1.7)*0.18 + sin((p.x*1.7-p.y*1.3)+time*2.3)*0.1; }
+      void main(){
+        vec2 p = vW.xz; float e = 0.15;
+        float h0 = wave(p), hx = wave(p+vec2(e,0.0)), hz = wave(p+vec2(0.0,e));
+        vec3 n = normalize(vec3(-(hx-h0)/e*0.3, 1.0, -(hz-h0)/e*0.3));
+        vec3 v = normalize(cameraPosition - vW);
+        float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+        vec3 c = mix(deep, shallow, 0.35 + 0.22 * h0);
+        c = mix(c, horizon, fres * 0.85);
+        vec3 r = reflect(-v, n);
+        c += sunCol * pow(max(dot(r, normalize(sunDir)), 0.0), 120.0) * 1.7;
+        c = mix(c, fogColor, smoothstep(fogNear, fogFar, length(cameraPosition - vW)));
+        gl_FragColor = vec4(c, 1.0); }`,
+  }));
+  sea.rotation.x = -Math.PI / 2; sea.position.y = -0.3; scene.add(sea);
+
+  // Route: inland hills on the left, the coast and the destination on the right
+  // The factory sits on a hill near the coast; the last stretch of road climbs it
+  const HILL = { x: 66, z: 0, h: 6.5 };
+  const hillH = (x, z) => HILL.h * smooth(30, 9, Math.hypot(x - HILL.x, z - HILL.z));
+  const pts = [];
+  for (let k = 0; k <= 18; k++) {
+    const taper = Math.min(1, (18 - k) / 4);
+    const x = -72 + k * (129 / 18), z = (Math.sin(k * 0.75) * 10 + Math.cos(k * 0.33) * 5) * taper;
+    pts.push(new THREE.Vector3(x, hillH(x, z), z));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const roadSamples = curve.getSpacedPoints(240);
+  const CITADEL = new THREE.Vector3(HILL.x, HILL.h, HILL.z);
+
+  // Landmark anchors: opposite side of the road from each sign
+  const anchors = STOPS.map((s, i) => {
+    const p = curve.getPointAt(s.t), tan = curve.getTangentAt(s.t);
+    const side = new THREE.Vector3().crossVectors(tan, up).normalize();
+    const sgn = i % 2 ? -1 : 1;
+    return { p, tan, side, sgn, sign: p.clone().addScaledVector(side, 3.4 * sgn), mark: i === LAST ? CITADEL.clone() : p.clone().addScaledVector(side, -9.5 * sgn) };
+  });
+
+  const distRoad = (x, z) => { let m = 1e9; for (const s of roadSamples) { const d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < m) m = d; } return Math.sqrt(m); };
+  const distMarks = (x, z) => { let m = 1e9; anchors.forEach((a, i) => { const d = Math.hypot(a.mark.x - x, a.mark.z - z) - (i === LAST ? 6 : (i === KANBAN ? 3 : 0)); if (d < m) m = d; }); return m; };
+  function landAmt(x, z) {
+    const coast = 44 + 5 * Math.sin(z * 0.07) + 3 * Math.sin(z * 0.023 + 1);
+    const a = smooth(coast + 4, coast - 2, x);
+    const prom = smooth(34, 26, Math.hypot(x - CITADEL.x, z - CITADEL.z));
+    return Math.max(a, prom);
+  }
+  function hills(x, z) {
+    const h = 3.2 + 2.4 * Math.sin(x * 0.045 + 0.5) * Math.cos(z * 0.055) + 1.5 * Math.sin(x * 0.1 + z * 0.08) + 0.7 * Math.sin(z * 0.19 - x * 0.04);
+    return Math.max(0, h) + Math.max(0, Math.abs(z) - 45) * 0.16;
+  }
+  function heightAt(x, z, dR) {
+    const land = Math.max(landAmt(x, z), smooth(8, 4, dR));
+    const flat = Math.min(smooth(3, 12, dR), smooth(5, 11, distMarks(x, z)));
+    return { h: -3.2 + (hills(x, z) * flat + 3.2 + hillH(x, z)) * land, land };
+  }
+
+  // Ground
+  const GW = 420, GD = 320;
+  const gGeo = new THREE.PlaneGeometry(GW, GD, 140, 106); gGeo.rotateX(-Math.PI / 2); gGeo.translate(-35, 0, 0);
+  const gp = gGeo.attributes.position, gcol = [];
+  const grassA = C("#6e9b4f"), grassB = C("#93b55c"), sand = C("#e0cf9f"), seabed = C("#b7a57c"), rock = C("#87906a"), tmpc = new THREE.Color();
+  for (let v = 0; v < gp.count; v++) {
+    const x = gp.getX(v), z = gp.getZ(v), dR = distRoad(x, z);
+    const { h, land } = heightAt(x, z, dR);
+    gp.setY(v, h);
+    if (h < -0.15) tmpc.copy(seabed);
+    else if (land < 0.97 || (h < 0.6 && x > 38)) tmpc.copy(sand);
+    else if (h > 7) tmpc.copy(rock);
+    else tmpc.copy(grassA).lerp(grassB, 0.5 + 0.5 * Math.sin(x * 0.21) * Math.cos(z * 0.17));
+    gcol.push(tmpc.r, tmpc.g, tmpc.b);
+  }
+  gGeo.setAttribute("color", new THREE.Float32BufferAttribute(gcol, 3));
+  gGeo.computeVertexNormals();
+  const groundMat = lambert(0xffffff, { vertexColors: true, flatShading: true });
+  scene.add(new THREE.Mesh(gGeo, groundMat));
+
+  // Far mountains with snow caps
+  const mtnMat = lambert("#6f7f8e", { flatShading: true }), snowMat = lambert("#f4f6f8", { flatShading: true });
+  for (let k = 0; k < 16; k++) {
+    const x = -200 + k * 22 + Math.sin(k * 3.1) * 8, z = -150 - Math.cos(k * 1.7) * 14, hgt = 34 + Math.sin(k * 2.3) * 14 + (k % 3) * 6, r = 22 + (k % 4) * 5;
+    if (x > 60) continue;
+    const m = new THREE.Mesh(new THREE.ConeGeometry(r, hgt, 7), mtnMat); m.position.set(x, hgt / 2 - 3, z); m.rotation.y = k; scene.add(m);
+    const s = new THREE.Mesh(new THREE.ConeGeometry(r * 0.3, hgt * 0.3, 7), snowMat); s.position.set(x, hgt - 3 - hgt * 0.15 + 0.2, z); s.rotation.y = k; scene.add(s);
+  }
+
+  // Road ribbon + dashes
+  const N = 420, W = 1.8, rpos = [], ridx = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, p = curve.getPointAt(t), tan = curve.getTangentAt(t);
+    const side = new THREE.Vector3().crossVectors(tan, up).normalize().multiplyScalar(W);
+    rpos.push(p.x + side.x, p.y + 0.15, p.z + side.z, p.x - side.x, p.y + 0.15, p.z - side.z);
+    if (i < N) { const a = i * 2; ridx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  const roadGeo = new THREE.BufferGeometry();
+  roadGeo.setAttribute("position", new THREE.Float32BufferAttribute(rpos, 3)); roadGeo.setIndex(ridx); roadGeo.computeVertexNormals();
+  scene.add(new THREE.Mesh(roadGeo, lambert("#3b4044", { side: THREE.DoubleSide })));
+  const m4 = new THREE.Object3D();
+  const DASHES = 130, dashes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.02, 0.12), new THREE.MeshBasicMaterial({ color: "#f4f1e6" }), DASHES);
+  for (let i = 0; i < DASHES; i++) {
+    const t = (i + 0.5) / DASHES, p = curve.getPointAt(t), tan = curve.getTangentAt(t);
+    m4.position.set(p.x, p.y + 0.17, p.z); m4.rotation.set(0, Math.atan2(-tan.z, tan.x), 0); m4.scale.set(1, 1, 1); m4.updateMatrix(); dashes.setMatrixAt(i, m4.matrix);
+  }
+  scene.add(dashes);
+
+  // Guardrails: deterministic rails that appear once the agent can act (stop 3 onward)
+  const railStart = STOPS[TOOLS].t - 0.02, railMat = lambert("#3d8fd8", { emissive: "#163f73" });
+  const posts = [];
+  for (let t = railStart; t < 0.975; t += 0.0062) [-1, 1].forEach((sd) => {
+    const p = curve.getPointAt(t), tan = curve.getTangentAt(t);
+    const side = new THREE.Vector3().crossVectors(tan, up).normalize().multiplyScalar(2.35 * sd);
+    posts.push({ t, sd, p: p.clone().add(side), ang: Math.atan2(-tan.z, tan.x), s: 0 });
+  });
+  const postMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.7, 0.12), railMat, posts.length);
+  const railMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.12, 0.06), railMat, posts.length);
+  scene.add(postMesh, railMesh);
+  const nextOf = posts.map((p, i) => posts.findIndex((q, j) => j > i && q.sd === p.sd));
+  let revealT = -1;
+  function updateRails(dt) {
+    posts.forEach((p, i) => {
+      const target = p.t <= revealT ? 1 : 0;
+      p.s += (target - p.s) * Math.min(1, dt * 5);
+      const s = Math.max(p.s, 0.0001);
+      m4.position.set(p.p.x, p.p.y + 0.35 * s, p.p.z); m4.rotation.set(0, p.ang, 0); m4.scale.set(1, s, 1); m4.updateMatrix(); postMesh.setMatrixAt(i, m4.matrix);
+      const n = nextOf[i];
+      if (n > 0) {
+        const q = posts[n], dx = q.p.x - p.p.x, dz = q.p.z - p.p.z, len = Math.hypot(dx, dz);
+        const rs = Math.min(p.s, q.s);
+        m4.position.set((p.p.x + q.p.x) / 2, (p.p.y + q.p.y) / 2 + 0.58 * Math.max(rs, 0.0001), (p.p.z + q.p.z) / 2); m4.rotation.set(0, Math.atan2(-dz, dx), 0);
+        m4.scale.set(len * Math.max(rs, 0.0001), 1, 1);
+      } else m4.scale.set(0.0001, 0.0001, 0.0001);
+      m4.updateMatrix(); railMesh.setMatrixAt(i, m4.matrix);
+    });
+    postMesh.instanceMatrix.needsUpdate = true; railMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  // Trees: pines and round trees, kept off the road, away from stops and out of the sea
+  const TREES = 420;
+  const pines = new THREE.InstancedMesh(new THREE.ConeGeometry(0.7, 2.3, 6), lambert(0xffffff, { flatShading: true }), TREES);
+  const rounds = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.9, 0), lambert(0xffffff, { flatShading: true }), TREES);
+  let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let np = 0, nr = 0, guard = 0;
+  while ((np < TREES || nr < TREES) && guard++ < 20000) {
+    const x = -150 + rand() * 236, z = (rand() - 0.5) * 170;
+    const dR = distRoad(x, z); if (dR < 4.2 || distMarks(x, z) < 7) continue;
+    const { h, land } = heightAt(x, z, dR); if (land < 0.99 || h < 0.1) continue;
+    const sc = 0.6 + rand() * 1.0;
+    const isPine = rand() < 0.55;
+    if (isPine && np < TREES) {
+      m4.position.set(x, h + 1.1 * sc, z); m4.rotation.set(0, rand() * 6, 0); m4.scale.set(sc, sc, sc); m4.updateMatrix();
+      pines.setMatrixAt(np, m4.matrix); pines.setColorAt(np, tmpc.set("#2f6b45").lerp(C("#4d8a4a"), rand())); np++;
+    } else if (!isPine && nr < TREES) {
+      m4.position.set(x, h + 0.9 * sc, z); m4.rotation.set(rand(), rand() * 6, 0); m4.scale.set(sc, sc * 1.1, sc); m4.updateMatrix();
+      rounds.setMatrixAt(nr, m4.matrix); rounds.setColorAt(nr, tmpc.set("#5c8f3e").lerp(C("#9bb54a"), rand())); nr++;
+    }
+  }
+  pines.count = np; rounds.count = nr; scene.add(pines, rounds);
+
+  // Clouds
+  const cloudMat = lambert("#ffffff", { flatShading: true, emissive: "#000000" });
+  const clouds = [];
+  for (let k = 0; k < 12; k++) {
+    const g = new THREE.Group();
+    for (let j = 0; j < 5; j++) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(2.4 + rand() * 2, 1), cloudMat); s.position.set(j * 2.6 - 5, rand() * 1.4, rand() * 2.5); s.scale.y = 0.65; g.add(s); }
+    g.position.set(-160 + rand() * 320, 30 + rand() * 18, -110 + rand() * 150); clouds.push({ g, v: 0.6 + rand() * 0.8 }); scene.add(g);
+  }
+
+  // Birds: seagulls over the coast, swallow flocks, cardinals, bluebirds and circling hawks
+  const birdFlock = [];
+  function makeBird({ body, wing, tip, beak, size }) {
+    const g = new THREE.Group();
+    const bm = lambert(body), wm = new THREE.MeshLambertMaterial({ color: wing, side: THREE.DoubleSide }), tm = new THREE.MeshLambertMaterial({ color: tip, side: THREE.DoubleSide });
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), bm); b.scale.set(1.9, 0.85, 0.85); g.add(b);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), bm); h.position.set(0.3, 0.06, 0); g.add(h);
+    const bk = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 6), lambert(beak)); bk.rotation.z = -Math.PI / 2; bk.position.set(0.43, 0.05, 0); g.add(bk);
+    const tailGeo = new THREE.BufferGeometry(); tailGeo.setAttribute("position", new THREE.Float32BufferAttribute([-0.25, 0, 0, -0.5, 0, 0.12, -0.5, 0, -0.12], 3)); tailGeo.computeVertexNormals();
+    g.add(new THREE.Mesh(tailGeo, wm));
+    const wingGeo = new THREE.BufferGeometry(); wingGeo.setAttribute("position", new THREE.Float32BufferAttribute([0.12, 0, 0, -0.14, 0, 0, -0.06, 0, 0.55, 0.06, 0, 0.5], 3)); wingGeo.setIndex([0, 1, 2, 0, 2, 3]); wingGeo.computeVertexNormals();
+    const tipGeo = new THREE.BufferGeometry(); tipGeo.setAttribute("position", new THREE.Float32BufferAttribute([0.06, 0, 0.5, -0.06, 0, 0.55, -0.02, 0, 0.82], 3)); tipGeo.computeVertexNormals();
+    const mk = (sz) => { const pv = new THREE.Group(); pv.add(new THREE.Mesh(wingGeo, wm), new THREE.Mesh(tipGeo, tm)); pv.scale.z = sz; g.add(pv); return pv; };
+    const l = mk(1), r = mk(-1);
+    g.scale.setScalar(size);
+    return { g, l, r };
+  }
+  const BIRD_TYPES = {
+    gull: { body: "#f4f4f1", wing: "#cfd5da", tip: "#2b2b2b", beak: "#f0c23a", size: 1.7 },
+    swallow: { body: "#4a3a2e", wing: "#2f2721", tip: "#1d1915", beak: "#2a2a2a", size: 0.8 },
+    cardinal: { body: "#c8202f", wing: "#a01a26", tip: "#7a121c", beak: "#f08a2a", size: 0.95 },
+    bluebird: { body: "#3f7fe0", wing: "#2b5bb5", tip: "#1d3f80", beak: "#2a2a2a", size: 0.9 },
+    hawk: { body: "#6e4b2a", wing: "#5b3d21", tip: "#2b1d10", beak: "#e0b23a", size: 2.4 },
+  };
+  function addBird(type, path, flap) { const b = makeBird(BIRD_TYPES[type]); b.g.userData.base = BIRD_TYPES[type].size; scene.add(b.g); birdFlock.push({ g: b.g, l: b.l, r: b.r, path, flap }); }
+  // Seagulls glide over the coast and the factory hill, flapping now and then
+  for (let k = 0; k < 12; k++) {
+    const rx = 16 + rand() * 22, rz = 12 + rand() * 20, h = 15 + rand() * 12, sp = 0.1 + rand() * 0.1, ph = rand() * 6, dir = rand() < 0.5 ? 1 : -1;
+    addBird("gull", (t) => { const a = dir * t * sp + ph; return new THREE.Vector3(84 + Math.cos(a) * rx, h + Math.sin(a * 1.7 + ph) * 1.8, 6 + Math.sin(a) * rz); },
+      (t) => (Math.sin(t * 0.5 + ph) > 0.55 ? Math.sin(t * 7 + ph) * 0.6 : 0.12));
+  }
+  // Swallow flocks darting over the fields
+  [[-40, 10, 0], [2, 11, 1]].forEach(([cx, h, fph]) => {
+    for (let k = 0; k < 9; k++) {
+      const ox = (rand() - 0.5) * 2.4, oy = (rand() - 0.5) * 1.2, oz = (rand() - 0.5) * 2.4, lag = k * 0.06, ph = rand() * 6;
+      addBird("swallow", (t) => { const u = t - lag; return new THREE.Vector3(cx + Math.sin(u * 0.17 + fph * 3) * 28 + ox + Math.sin(t * 2 + ph) * 0.3, h + Math.sin(u * 0.5 + fph) * 2 + oy, Math.sin(u * 0.23 + fph) * 22 + oz); },
+        (t) => Math.sin(t * 16 + ph) * 0.7);
+    }
+  });
+  // Cardinals and bluebirds flitting low around the early stops
+  [["cardinal", -64, 10], ["cardinal", -48, -9], ["cardinal", -26, 11], ["bluebird", -12, -10], ["bluebird", 2, 12], ["bluebird", 14, -9]].forEach(([type, cx, cz]) => {
+    const ph = rand() * 6, sp = 0.35 + rand() * 0.2;
+    addBird(type, (t) => { const a = t * sp + ph; return new THREE.Vector3(cx + Math.cos(a) * 6, 4.5 + Math.sin(a * 2) * 1.4 + Math.abs(Math.sin(a * 3)) * 0.8, cz + Math.sin(a) * 4.5); },
+      (t) => Math.sin(t * 12 + ph) * 0.65);
+  });
+  // Hawks circling high above the route
+  [[-30, -12, 30], [18, 14, 33]].forEach(([cx, cz, h]) => {
+    const ph = rand() * 6, rad = 20 + rand() * 8;
+    addBird("hawk", (t) => { const a = t * 0.07 + ph; return new THREE.Vector3(cx + Math.cos(a) * rad, h + Math.sin(a * 3) * 1.5, cz + Math.sin(a) * rad); },
+      (t) => (Math.sin(t * 0.3 + ph) > 0.8 ? Math.sin(t * 4) * 0.4 : 0.18));
+  });
+  function updateBirds(t) {
+    birdFlock.forEach((b) => {
+      const p = b.path(t), q = b.path(t + 0.05);
+      b.g.position.copy(p);
+      const dx = q.x - p.x, dz = q.z - p.z, dy = q.y - p.y;
+      b.g.rotation.set(0, Math.atan2(-dz, dx), Math.atan2(dy, Math.hypot(dx, dz)) * 0.6, "YZX");
+      const f = b.flap(t); b.l.rotation.x = -f; b.r.rotation.x = f;
+    });
+  }
+
+  // Floating dust / fireflies
+  const DUST = 900, dustGeo = new THREE.BufferGeometry(), dustPos = new Float32Array(DUST * 3), dustBase = [];
+  for (let k = 0; k < DUST; k++) { const x = -80 + rand() * 160, y = 0.5 + rand() * 14, z = -30 + rand() * 60; dustBase.push([x, y, z, rand() * 6]); }
+  dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+  const dustMat = new THREE.PointsMaterial({ size: 0.18, map: glowTex, color: "#fff2c8", transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+  scene.add(new THREE.Points(dustGeo, dustMat));
+
+  // ---------- Road signs ----------
+  const postMat = lambert("#8a9298");
+  const signs = [];
+  function signTexture(s, active) {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 300; const g = c.getContext("2d");
+    const bg = active ? "#f2b33d" : s.dest ? "#7a3d8f" : "#1d6b45", ink = active ? "#1a1a1a" : "#ffffff";
+    g.fillStyle = bg; rr(g, 6, 6, 244, 288, 24); g.fill();
+    g.strokeStyle = ink; g.lineWidth = 8; rr(g, 18, 18, 220, 264, 16); g.stroke();
+    g.fillStyle = ink; g.textAlign = "center";
+    g.font = "900 104px Archivo, Arial, sans-serif"; g.fillText(s.dest ? "★" : s.n, 128, 132);
+    const words = s.short.toUpperCase();
+    let fs = 30; g.font = `700 ${fs}px Archivo, Arial, sans-serif`;
+    while (fs > 18 && g.measureText(words).width > 214) { fs -= 1; g.font = `700 ${fs}px Archivo, Arial, sans-serif`; }
+    g.fillText(words, 128, 196);
+    g.font = "500 20px 'IBM Plex Mono', monospace"; g.fillText(s.dest ? "DESTINATION" : "STAGE " + s.n, 128, 248);
+    const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4; return tex;
+  }
+  STOPS.forEach((s, i) => {
+    if (i === LAST) return;
+    const b = anchors[i].sign;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 3, 8), postMat); post.position.set(b.x, 1.5, b.z); scene.add(post);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTexture(s, false) }));
+    sp.scale.set(2.4, 2.8, 1); sp.position.set(b.x, 4.2, b.z); sp.userData.i = i; scene.add(sp); signs[i] = sp;
+  });
+
+  // ---------- Landmarks ----------
+  const landmarks = [];
+  function place(i, g, faceRoad = true) {
+    const a = anchors[i]; g.position.copy(a.mark);
+    if (faceRoad) g.lookAt(a.p.x, 0, a.p.z);
+    scene.add(g); return g;
+  }
+  const amberMat = lambert("#f2b33d", { emissive: "#7a4a00" });
+  const greenMat = lambert("#5fbf7f", { emissive: "#164d2c" });
+  function person(mat = greenMat) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.9, 10), mat); body.position.y = 0.45; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 12), lambert("#e0b896")); head.position.y = 1.08; g.add(head);
+    return g;
+  }
+
+  // 0 · Foundation: the inspection house, a magnifier sweeping a stack of pages for oversharing
+  (() => {
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.BoxGeometry(4, 2.2, 2.6), lambert("#eadfcf")); b.position.y = 1.1; g.add(b);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.3, 2.9), lambert("#1f63b0")); roof.position.y = 2.35; g.add(roof);
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.8), new THREE.MeshBasicMaterial({ color: "#ffd98a" })); win.position.set(0, 1.3, 1.31); g.add(win);
+    const pages = [];
+    for (let k = 0; k < 5; k++) {
+      const flagged = k === 1 || k === 3;
+      const p = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.4, 0.06), lambert(flagged ? "#f6d2cc" : "#ffffff", { emissive: flagged ? "#5a140a" : "#1a2a22", emissiveIntensity: 0.25 }));
+      p.position.set(-2.0 + k * 1.0, 4.4, 0); g.add(p); pages.push({ p, flagged });
+    }
+    const lens = new THREE.Group(); lens.position.set(0, 4.4, 0.6); g.add(lens);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.1, 10, 32), amberMat); lens.add(ring);
+    const glassM = new THREE.Mesh(new THREE.CircleGeometry(0.58, 28), new THREE.MeshBasicMaterial({ color: "#bfe6ff", transparent: true, opacity: 0.35 })); lens.add(glassM);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.2, 8), lambert("#38444e")); handle.position.set(0.7, -0.75, 0); handle.rotation.z = 0.75; lens.add(handle);
+    const lg = glow("#ffcf6a", 2.2, 0.5); lens.add(lg);
+    const l = label("Permission audit", { h: 0.6, accent: "#f2b33d" }); l.position.y = 6.3; g.add(l);
+    place(0, g);
+    landmarks[0] = { g, top: 7.0, update(t, act) {
+      const x = Math.sin(t * (act ? 0.9 : 0.5)) * 2.0; lens.position.x = x; lens.position.y = 4.4 + Math.sin(t * 1.7) * 0.12;
+      pages.forEach((q) => {
+        const near = Math.abs(q.p.position.x - x) < 0.55;
+        q.p.position.y = 4.4 + (near ? 0.18 : 0) + Math.sin(t * 1.3 + q.p.position.x) * 0.05;
+        q.p.material.emissiveIntensity = q.flagged && near ? 0.9 + Math.sin(t * 10) * 0.3 : 0.25;
+      });
+      lg.material.opacity = 0.35 + Math.sin(t * 3) * 0.15;
+    } };
+  })();
+
+  // 1 · Search + Chat: a billboard screen with scrolling answers and a sparkle
+  (() => {
+    const g = new THREE.Group();
+    [-1.3, 1.3].forEach((x) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 3, 8), postMat); p.position.set(x, 1.5, 0); g.add(p); });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.6, 0.2), lambert("#20262c")); frame.position.y = 4.1; g.add(frame);
+    const c = document.createElement("canvas"); c.width = 256; c.height = 512; const x = c.getContext("2d");
+    x.fillStyle = "#0f1a22"; x.fillRect(0, 0, 256, 512);
+    const cols = ["#7fb7ff", "#f2b33d", "#8ad49f", "#e6e6e6", "#c792ea"];
+    for (let r = 0; r < 32; r++) { let cx = 12 + (r % 5) * 10; for (let w = 0; w < 3; w++) { const len = 20 + ((r * 7 + w * 13) % 60); x.fillStyle = cols[(r + w) % 5]; x.fillRect(cx, 10 + r * 16, len, 7); cx += len + 8; } }
+    const tex = new THREE.CanvasTexture(c); tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, 0.45);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(3.9, 2.3), new THREE.MeshBasicMaterial({ map: tex })); screen.position.set(0, 4.1, 0.11); g.add(screen);
+    const ghost = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.16), new THREE.MeshBasicMaterial({ color: "#f2b33d", transparent: true, opacity: 0.8 })); ghost.position.set(0.2, 3.6, 0.13); g.add(ghost);
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.55), amberMat); star.position.set(2.6, 5.7, 0.4); g.add(star);
+    const sg = glow("#ffcf6a", 3.2, 0.7); sg.position.copy(star.position); g.add(sg);
+    const sl = label("Search + Chat", { h: 0.6, accent: "#f2b33d" }); sl.position.y = 6.6; g.add(sl);
+    place(1, g);
+    landmarks[1] = { g, top: 7.4, update(t, act, dt) {
+      tex.offset.y -= dt * (act ? 0.08 : 0.03);
+      ghost.material.opacity = 0.35 + Math.abs(Math.sin(t * 2.2)) * 0.6; ghost.scale.x = 0.6 + Math.abs(Math.sin(t * 0.8)) * 0.6;
+      star.rotation.y = t * 1.6; star.rotation.z = t * 0.7; star.position.y = 5.7 + Math.sin(t * 2) * 0.25; sg.position.y = star.position.y;
+      sg.material.opacity = 0.5 + Math.sin(t * 3) * 0.25;
+    } };
+  })();
+
+  // 2 · Connectors: a hub wired to outside sources, feeding the Teamwork Graph
+  (() => {
+    const g = new THREE.Group();
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.2, 1.6, 20), lambert("#38444e")); hub.position.y = 0.8; g.add(hub);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.09, 8, 40), amberMat); ring.rotation.x = Math.PI / 2; ring.position.y = 1.65; g.add(ring);
+    const core = glow("#ffbf4a", 3, 0.8); core.position.y = 2.2; g.add(core);
+    const mcp = label("Connectors", { h: 0.8, accent: "#f2b33d" }); mcp.position.y = 3.2; g.add(mcp);
+    const tools = [["SharePoint", "#2f7fd1"], ["Teams", "#49b0d8"], ["GitHub", "#e2643a"]];
+    const orbs = [], pulses = [];
+    tools.forEach(([name, col], k) => {
+      const a = k * (Math.PI * 2 / 3) + 0.4, x = Math.cos(a) * 3.6, z = Math.sin(a) * 3.6;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.4, 8), postMat); post.position.set(x, 1.2, z); g.add(post);
+      const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6, 1), lambert(col, { emissive: col, emissiveIntensity: 0.35, flatShading: true })); orb.position.set(x, 2.9, z); g.add(orb); orbs.push(orb);
+      const l = label(name, { h: 0.55 }); l.position.set(x, 4, z); g.add(l);
+      const from = new THREE.Vector3(x, 2.9, z), to = new THREE.Vector3(0, 1.9, 0);
+      const len = from.distanceTo(to), wire = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, len, 6), lambert("#f2b33d", { emissive: "#5a3600" }));
+      wire.position.copy(from).add(to).multiplyScalar(0.5); wire.lookAt(to); wire.rotateX(Math.PI / 2); g.add(wire);
+      for (let j = 0; j < 2; j++) { const p = glow(col, 0.7, 1); g.add(p); pulses.push({ p, from, to, off: j * 0.5 + k * 0.17 }); }
+    });
+    place(TOOLS, g);
+    landmarks[TOOLS] = { g, top: 5.2, update(t, act) {
+      ring.rotation.z = t * 1.2; orbs.forEach((o, k) => { o.rotation.y = t * (0.6 + k * 0.2); o.position.y = 2.9 + Math.sin(t * 1.6 + k) * 0.15; });
+      pulses.forEach((q) => { const f = (t * (act ? 0.7 : 0.35) + q.off) % 1; q.p.position.lerpVectors(q.from, q.to, f); q.p.material.opacity = Math.sin(f * Math.PI); });
+      core.material.opacity = 0.6 + Math.sin(t * 4) * 0.2;
+    } };
+  })();
+
+  // 3 · Red team: the InfoSec checkpoint. The gate spans the road.
+  let gateArm, gateUp = 0;
+  (() => {
+    const a = anchors[AGENT], g = new THREE.Group();
+    const gateT = STOPS[AGENT].t + 0.012, gp = curve.getPointAt(gateT), tan = curve.getTangentAt(gateT);
+    g.position.copy(gp); g.rotation.y = Math.atan2(-tan.z, tan.x);
+    // local axes: +x along road, +z = left side
+    const s = -a.sgn; // booth goes on the landmark side
+    const booth = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.4, 2), lambert("#e9edf0")); booth.position.set(0, 1.2, 3.8 * s); g.add(booth);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.9, 2.05), new THREE.MeshLambertMaterial({ color: "#7fc4e8", transparent: true, opacity: 0.6, emissive: "#1c4f6a" })); glass.position.set(0, 1.7, 3.8 * s); g.add(glass);
+    const broof = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.25, 2.6), lambert("#1f63b0")); broof.position.set(0, 2.55, 3.8 * s); g.add(broof);
+    const pivot = new THREE.Group(); pivot.position.set(0, 1.05, 2.5 * s); g.add(pivot);
+    const pst = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.05, 0.3), lambert("#1f63b0")); pst.position.set(0, -0.52, 2.5 * s); g.add(pst);
+    const sc = document.createElement("canvas"); sc.width = 256; sc.height = 16; const sx = sc.getContext("2d");
+    for (let k = 0; k < 8; k++) { sx.fillStyle = k % 2 ? "#ffffff" : "#1f63b0"; sx.fillRect(k * 32, 0, 32, 16); }
+    gateArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 4.6), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(sc) }));
+    gateArm.position.z = -2.3 * s; pivot.add(gateArm); g.userData.pivot = pivot; g.userData.s = s;
+    const human = person(); human.position.set(1.6, 0, 3.4 * s); g.add(human);
+    const live = label("RED TEAM", { h: 0.85, bg: "rgba(194,58,43,0.92)" }); live.position.set(0, 4.6, 3.8 * s); g.add(live);
+    const tickets = [];
+    for (let k = 0; k < 6; k++) { const tk = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.05, 0.6), lambert("#f2b33d", { emissive: "#6a4200" })); g.add(tk); tickets.push(tk); }
+    const draft = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.05), new THREE.MeshLambertMaterial({ color: "#ffffff", emissive: "#2a3a2f", side: THREE.DoubleSide })); draft.position.set(1.6, 2, 3.4 * s); g.add(draft);
+    const dg = glow("#7fe0a4", 1.8, 0.6); dg.position.copy(draft.position); g.add(dg);
+    scene.add(g);
+    landmarks[AGENT] = { g, top: 5.4, focus: g.position.clone().add(new THREE.Vector3(0, 0, 0)), update(t, act, dt) {
+      tickets.forEach((tk, k) => {
+        const f = (t * 0.22 + k / 6) % 1;
+        const start = new THREE.Vector3(-1.4, 5.5 + k * 0.05, 3.8 * s), end = new THREE.Vector3(0, 1.7, 3.8 * s);
+        if (f < 0.6) tk.position.set(-1.4 + Math.sin(t + k) * 0.1, 3.2 + k * 0.18 + Math.sin(t * 2 + k) * 0.05, 3.8 * s + 1.2 * s);
+        else { tk.position.lerpVectors(new THREE.Vector3(-1.4, 3.2 + k * 0.18, 5 * s), end, (f - 0.6) / 0.4); }
+        tk.rotation.y = Math.sin(t + k) * 0.3;
+      });
+      const target = act ? 1 : 0; gateUp += (target - gateUp) * Math.min(1, dt * 1.6);
+      pivot.rotation.x = gateUp * 1.35 * s;
+      live.material.opacity = act ? 0.75 + Math.sin(t * 5) * 0.25 : 0.55;
+      draft.position.y = 2 + Math.sin(t * 1.8) * 0.12; draft.rotation.y = Math.sin(t * 0.9) * 0.6; dg.position.y = draft.position.y;
+      human.rotation.y = Math.sin(t * 0.7) * 0.5;
+    } };
+  })();
+
+  // 4 · Studio: a floating Teamwork Graph with an agent at the center
+  (() => {
+    const g = new THREE.Group();
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 0.8, 8), lambert("#cfc5b1", { flatShading: true })); plinth.position.y = 0.4; g.add(plinth);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.6, 4, 12, 1, true), new THREE.MeshBasicMaterial({ color: "#f2b33d", transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 2.8; g.add(beam);
+    const graph = new THREE.Group(); graph.position.y = 6.2; g.add(graph);
+    const nodes = [], colors = ["#2f7fd1", "#49b0d8", "#e2643a", "#5fbf7f"];
+    for (let k = 0; k < 28; k++) {
+      const v = new THREE.Vector3(rand() - 0.5, (rand() - 0.5) * 0.7, rand() - 0.5).normalize().multiplyScalar(1.6 + rand() * 1.4);
+      const col = colors[k % 4];
+      const m = new THREE.Mesh(k % 4 === 0 ? new THREE.BoxGeometry(0.28, 0.28, 0.28) : new THREE.SphereGeometry(0.15, 10, 8), lambert(col, { emissive: col, emissiveIntensity: 0.4 }));
+      m.position.copy(v); graph.add(m); nodes.push(m);
+    }
+    const hub = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 1), amberMat); graph.add(hub);
+    const hg = glow("#ffbf4a", 3.4, 0.85); graph.add(hg);
+    const edgePos = [], edges = [];
+    nodes.forEach((n, i) => {
+      const near = nodes.map((m, j) => [j, n.position.distanceTo(m.position)]).filter(([j]) => j !== i).sort((a, b) => a[1] - b[1]).slice(0, 2);
+      near.forEach(([j]) => { edgePos.push(n.position.x, n.position.y, n.position.z, nodes[j].position.x, nodes[j].position.y, nodes[j].position.z); edges.push([n.position, nodes[j].position]); });
+      if (i % 3 === 0) { edgePos.push(0, 0, 0, n.position.x, n.position.y, n.position.z); edges.push([new THREE.Vector3(), n.position]); }
+    });
+    const eg = new THREE.BufferGeometry(); eg.setAttribute("position", new THREE.Float32BufferAttribute(edgePos, 3));
+    const lines = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color: "#ffd68a", transparent: true, opacity: 0.45 })); graph.add(lines);
+    const pulses = []; for (let k = 0; k < 10; k++) { const p = glow("#fff0c0", 0.5, 1); graph.add(p); pulses.push({ p, e: edges[(k * 7) % edges.length], off: k / 10 }); }
+    const l = label("Teamwork Graph", { h: 0.7, accent: "#f2b33d" }); l.position.y = 10; g.add(l);
+    place(4, g);
+    landmarks[4] = { g, top: 10.8, update(t, act) {
+      graph.rotation.y = t * (act ? 0.35 : 0.15); graph.position.y = 6.2 + Math.sin(t * 0.9) * 0.2;
+      hub.rotation.y = t; hg.material.opacity = 0.65 + Math.sin(t * 3) * 0.2;
+      lines.material.opacity = act ? 0.55 + Math.sin(t * 2) * 0.15 : 0.35;
+      pulses.forEach((q, k) => { const f = (t * 0.5 + q.off) % 1; if (f < 0.02) q.e = edges[Math.floor(rand() * edges.length)]; q.p.position.lerpVectors(q.e[0], q.e[1], f); q.p.material.opacity = Math.sin(f * Math.PI); });
+      nodes.forEach((n, k) => n.scale.setScalar(1 + Math.sin(t * 2 + k) * 0.15));
+    } };
+  })();
+
+  // Drone factory (used for followers, the workshop and the destination)
+  const rotorMat = new THREE.MeshBasicMaterial({ color: "#dfe6ea", transparent: true, opacity: 0.55 });
+  function makeDrone(scale = 1) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), amberMat); body.scale.y = 0.55; g.add(body);
+    const rotors = [];
+    [[0.32, 0.32], [-0.32, 0.32], [0.32, -0.32], [-0.32, -0.32]].forEach(([x, z]) => {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.46), lambert("#3a4148")); arm.position.set(x / 2, 0, z / 2); arm.rotation.y = Math.atan2(x, z); g.add(arm);
+      const r = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.01, 12), rotorMat); r.position.set(x, 0.06, z); g.add(r); rotors.push(r);
+    });
+    const gl = glow("#ffbf4a", 0.9, 0.6); gl.position.y = -0.12; g.add(gl);
+    g.scale.setScalar(scale); g.userData.rotors = rotors; return g;
+  }
+
+  // 5 · Workflows: Rovo agents pulling cards across one shared Jira board, with a person reviewing and unblocking
+  (() => {
+    const g = new THREE.Group();
+    const COLS = ["Triage", "Ready", "Running", "Review", "Done"], CW = 2.3, X0 = -2 * CW;
+    const board = new THREE.Mesh(new THREE.BoxGeometry(12.2, 6.4, 0.25), lambert("#1f262d")); board.position.set(0, 4.0, -0.2); g.add(board);
+    [-5.6, 5.6].forEach((x) => { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.2, 0.25), postMat); leg.position.set(x, 0.6, -0.2); g.add(leg); });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(12.5, 0.18, 0.35), amberMat); frame.position.set(0, 7.25, -0.15); g.add(frame);
+    const bg = glow("#ffbf4a", 16, 0.12); bg.position.set(0, 4, -0.6); g.add(bg);
+    COLS.forEach((n, c) => {
+      const x = X0 + c * CW;
+      const l = label(n, { h: 0.42, bg: "rgba(255,255,255,0.10)" }); l.position.set(x, 6.65, 0.12); g.add(l);
+      if (c) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.03, 5.6, 0.05), lambert("#3a4550")); d.position.set(x - CW / 2, 3.75, -0.05); g.add(d); }
+    });
+    const title = label("Agents in Jira", { h: 0.75, accent: "#f2b33d" }); title.position.set(0, 8.3, 0); g.add(title);
+    const STATE_COL = ["#8fa3b5", "#4f8fd8", "#f2b33d", "#7fe0a4", "#3a6d9a"];
+    const cardGeo = new THREE.BoxGeometry(1.9, 0.5, 0.08);
+    const slotPos = (c, s) => new THREE.Vector3(X0 + c * CW, 5.9 - 0.66 * (Math.min(s, 6) + 1), 0.06);
+    const cards = [];
+    for (let k = 0; k < 11; k++) {
+      const m = new THREE.Mesh(cardGeo, lambert(STATE_COL[0], { emissive: "#000000" })); g.add(m);
+      const col = k < 3 ? 0 : k < 5 ? 1 : k < 7 ? 2 : k < 9 ? 3 : 4;
+      m.position.copy(slotPos(col, k % 2));
+      cards.push({ m, col, entered: -k * 0.4, move: null, blocked: false });
+    }
+    const colorCard = (cd) => {
+      cd.m.material.color.set(cd.blocked ? "#e0533f" : STATE_COL[cd.col]);
+      cd.m.material.emissive.set(cd.blocked ? "#6a1408" : cd.col === 2 ? "#5a3600" : cd.col === 3 ? "#0f4a2a" : "#000000");
+      cd.m.material.emissiveIntensity = 1;
+    };
+    cards.forEach(colorCard);
+    const human = person(); human.position.set(X0 + 3 * CW + 0.4, 0, 1.5); g.add(human);
+    const hl = label("You: review + unblock", { h: 0.38, accent: "#5fbf7f" }); hl.position.set(human.position.x, 2.1, 1.5); g.add(hl);
+    const ds = [0, 1, 2].map((k) => { const d = makeDrone(1.1); d.position.set(-4 + k * 4, 8, 1.2); g.add(d); return { d, busy: null }; });
+    let tick = 0, simT = 0, unblock = null;
+    const tmpV = new THREE.Vector3();
+    function advance() {
+      cards.filter((c) => !c.move && c.col === 4 && simT - c.entered > 2.2).forEach((c) => { c.move = { kind: "ship", from: c.m.position.clone(), p: 0 }; });
+      const cand = cards.filter((c) => !c.move && !c.blocked && c.col < 4 && simT - c.entered > 1.4).sort((a, b) => a.entered - b.entered);
+      const cd = cand[0]; if (!cd) return;
+      const free = ds.find((x) => !x.busy);
+      cd.move = { kind: "step", from: cd.m.position.clone(), to: null, toCol: cd.col + 1, p: 0, drone: free || null };
+      if (free) free.busy = cd;
+    }
+    place(KANBAN, g);
+    landmarks[KANBAN] = { g, top: 8.7, update(t, act, dt) {
+      const speed = act ? 1 : 0.45;
+      simT += dt * speed; tick += dt * speed;
+      if (tick > 1.0) { tick = 0; advance(); }
+      const slots = [0, 0, 0, 0, 0];
+      cards.filter((c) => !c.move).sort((a, b) => a.entered - b.entered).forEach((c) => {
+        const target = slotPos(c.col, slots[c.col]++);
+        c.m.position.lerp(target, Math.min(1, dt * 6)); c.m.rotation.z *= 0.9;
+      });
+      cards.forEach((c) => {
+        const mv = c.move; if (!mv) return;
+        mv.p += dt * speed * (mv.kind === "ship" ? 0.55 : 0.85);
+        const e = Math.min(1, mv.p), ee = e * e * (3 - 2 * e);
+        if (mv.kind === "step") {
+          if (!mv.to) mv.to = slotPos(mv.toCol, slots[mv.toCol]);
+          c.m.position.lerpVectors(mv.from, mv.to, ee);
+          c.m.position.y += Math.sin(ee * Math.PI) * 1.1; c.m.position.z = 0.06 + Math.sin(ee * Math.PI) * 0.9;
+          c.m.rotation.z = Math.sin(ee * Math.PI) * 0.15;
+          if (mv.drone) mv.drone.d.position.set(c.m.position.x, c.m.position.y + 0.55, c.m.position.z + 0.1);
+          if (e >= 1) {
+            if (mv.drone) mv.drone.busy = null;
+            c.col = mv.toCol; c.entered = simT; c.move = null;
+            if (c.col === 2 && rand() < 0.3) c.blocked = true;
+            colorCard(c);
+          }
+        } else {
+          c.m.position.set(mv.from.x + ee * 5, mv.from.y - ee * 4.6, mv.from.z + ee * 7);
+          c.m.scale.setScalar(1 - ee * 0.6);
+          if (e >= 1) { c.col = 0; c.entered = simT; c.move = null; c.m.scale.setScalar(1); c.m.position.copy(slotPos(0, 4)).add(new THREE.Vector3(0, 1.5, 0.6)); colorCard(c); }
+        }
+      });
+      const blocked = cards.find((c) => c.blocked && !c.move);
+      if (blocked) {
+        if (!unblock || unblock.card !== blocked) unblock = { card: blocked, t: 0 };
+        unblock.t += dt * speed;
+        blocked.m.material.emissiveIntensity = 1 + Math.sin(t * 10) * 0.8;
+        human.rotation.y = Math.atan2(blocked.m.position.x - human.position.x, blocked.m.position.z - human.position.z) * 0.6;
+        if (unblock.t > 2.6) { blocked.blocked = false; colorCard(blocked); unblock = null; }
+      } else human.rotation.y = Math.sin(t * 0.6) * 0.4;
+      ds.forEach((x, k) => {
+        if (!x.busy) { tmpV.set(-4 + k * 4, 7.9 + Math.sin(t * 1.5 + k) * 0.25, 1.2); x.d.position.lerp(tmpV, Math.min(1, dt * 2)); }
+        x.d.userData.rotors.forEach((r) => r.rotation.y = t * 40);
+      });
+    } };
+  })();
+
+  // 6 · Destination: the governed AI enterprise on the coast, at sunset
+  const destDrones = [];
+  let beamPivot;
+  (() => {
+    const g = new THREE.Group(); g.position.copy(CITADEL);
+    const plat = new THREE.Mesh(new THREE.CylinderGeometry(8.6, 9.8, 1.8, 40), lambert("#cdbfa3", { flatShading: true })); plat.position.y = -0.75; g.add(plat);
+    const winC = document.createElement("canvas"); winC.width = 64; winC.height = 128; const wx = winC.getContext("2d");
+    wx.fillStyle = "#1e2b38"; wx.fillRect(0, 0, 64, 128);
+    for (let r = 0; r < 16; r++) for (let c = 0; c < 4; c++) { wx.fillStyle = (r * 3 + c * 5) % 7 < 4 ? "#ffcf7a" : "#3a4c5e"; wx.fillRect(6 + c * 14, 4 + r * 8, 9, 5); }
+    const winTex = new THREE.CanvasTexture(winC);
+    const towerMat = new THREE.MeshLambertMaterial({ map: winTex, emissive: "#ffffff", emissiveMap: winTex, emissiveIntensity: 0.55 });
+    nightHooks.push((n) => { towerMat.emissiveIntensity = 0.55 + n * 0.8; });
+    const towers = [[-4, -3.2, 9], [-4.8, 1.6, 6], [-1.6, 4.8, 7.5], [2.4, 5.2, 5.5], [4.4, -4, 8], [0.4, -5.4, 6.5]];
+    towers.forEach(([x, z, h]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(2.0, h, 2.0), towerMat); m.position.set(x, h / 2 + 0.15, z); g.add(m);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.2, 2.2), lambert("#f2b33d", { emissive: "#7a4a00" })); cap.position.set(x, h + 0.4, z); g.add(cap); });
+    // Control tower with the human control room
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.3, 14, 16), lambert("#e7e2d6")); shaft.position.y = 7.3; g.add(shaft);
+    const room = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.1, 2, 20), new THREE.MeshLambertMaterial({ color: "#8fe0b0", transparent: true, opacity: 0.55, emissive: "#2f9a5c", emissiveIntensity: 0.6 })); room.position.y = 15.2; g.add(room);
+    const rroof = new THREE.Mesh(new THREE.ConeGeometry(2.9, 1.2, 20), lambert("#e7e2d6")); rroof.position.y = 16.8; g.add(rroof);
+    const people = [0, 1, 2].map((k) => { const p = person(); p.scale.setScalar(0.8); const a = k * 2.1; p.position.set(Math.cos(a) * 1.3, 14.2, Math.sin(a) * 1.3); g.add(p); return p; });
+    const rg = glow("#8ff0b8", 8, 0.45); rg.position.y = 15.2; g.add(rg);
+    const ctl = label("Control room", { h: 0.8, accent: "#5fbf7f" }); ctl.position.y = 18.4; g.add(ctl);
+    // Lines from the control room down to the floor: goals, review, decisions
+    ["Policy", "Review", "Audit"].forEach((n, k) => {
+      const a = k * 2.1 + 0.5, end = new THREE.Vector3(Math.cos(a) * 6.2, 0.6, Math.sin(a) * 6.2), start = new THREE.Vector3(0, 14.2, 0);
+      const len = start.distanceTo(end), w = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, len, 6), new THREE.MeshBasicMaterial({ color: "#7fe0a4", transparent: true, opacity: 0.55 }));
+      w.position.copy(start).add(end).multiplyScalar(0.5); w.lookAt(end); w.rotateX(Math.PI / 2); g.add(w);
+      const l = label(n, { h: 0.5, accent: "#5fbf7f" }); l.position.copy(end).lerp(start, 0.35); l.position.y += 0.5; g.add(l);
+    });
+    // Conveyor ring of glowing work orders
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(7.7, 0.32, 6, 80), lambert("#3d8fd8", { emissive: "#163f73" })); belt.rotation.x = Math.PI / 2; belt.position.y = 0.45; g.add(belt);
+    const cubes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.45, 0.35, 0.45), lambert("#f2b33d", { emissive: "#9a5d00" }), 30); g.add(cubes);
+    // Lighthouse on the point
+    const lh = new THREE.Group(); lh.position.set(9, -0.5, 8.5); g.add(lh);
+    for (let k = 0; k < 5; k++) { const sgm = new THREE.Mesh(new THREE.CylinderGeometry(0.75 - k * 0.07, 0.8 - k * 0.07, 1.6, 14), lambert(k % 2 ? "#c9473a" : "#f6f3ec")); sgm.position.y = 0.8 + k * 1.6; lh.add(sgm); }
+    const lamp = glow("#fff2c0", 4, 1); lamp.position.y = 8.6; lh.add(lamp);
+    beamPivot = new THREE.Group(); beamPivot.position.y = 8.6; lh.add(beamPivot);
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(2.2, 28, 24, 1, true), new THREE.MeshBasicMaterial({ color: "#fff2c0", transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    nightHooks.push((n) => { beam.material.opacity = 0.13 + n * 0.24; });
+    beam.rotation.z = Math.PI / 2; beam.position.x = 14; beamPivot.add(beam);
+    const sign = label("ROVO AT SCALE", { h: 1.3, accent: "#f2b33d" }); sign.position.set(-9.5, 5.2, 0); g.add(sign);
+    for (let k = 0; k < DRONES_AT[LAST]; k++) { const d = makeDrone(1); d.visible = false; scene.add(d); destDrones.push(d); }
+    scene.add(g);
+    landmarks[LAST] = { g, top: 19, update(t, act) {
+      for (let k = 0; k < 30; k++) { const a = t * 0.25 + k * (Math.PI * 2 / 30); m4.position.set(Math.cos(a) * 7.7, 0.8, Math.sin(a) * 7.7); m4.rotation.set(0, -a, 0); m4.scale.set(1, 1, 1); m4.updateMatrix(); cubes.setMatrixAt(k, m4.matrix); }
+      cubes.instanceMatrix.needsUpdate = true;
+      beamPivot.rotation.y = t * 0.6;
+      rg.material.opacity = 0.35 + Math.sin(t * 1.5) * 0.12;
+      people.forEach((p, k) => p.rotation.y = t * 0.3 + k);
+      lamp.material.opacity = 0.8 + Math.sin(t * 6) * 0.2;
+    } };
+  })();
+
+  const extras = [];
+
+  // ---------- InfoSec checkpoint: a gate on the climb, guards posted and on patrol ----------
+  const navyM = lambert("#1d2a3a"), goldM = lambert("#a9b4bf", { emissive: "#262c33" }), skinM = lambert("#c99a74");
+  function makeGuard() {
+    const g = new THREE.Group();
+    const legs = [-0.09, 0.09].map((x) => { const pv = new THREE.Group(); pv.position.set(x, 0.5, 0); const l = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.13), navyM); l.position.y = -0.25; pv.add(l); g.add(pv); return pv; });
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.5, 0.24), navyM); torso.position.y = 0.76; g.add(torso);
+    const belt = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.26), goldM); belt.position.y = 0.53; g.add(belt);
+    const badge = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.08, 0.02), goldM); badge.position.set(-0.1, 0.88, 0.13); g.add(badge);
+    const arms = [-0.25, 0.25].map((x) => { const pv = new THREE.Group(); pv.position.set(x, 0.98, 0); const a = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.46, 0.12), navyM); a.position.y = -0.23; pv.add(a); g.add(pv); return pv; });
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), skinM); head.position.y = 1.15; g.add(head);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 14), navyM); cap.position.y = 1.27; g.add(cap);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.153, 0.153, 0.025, 14), goldM); band.position.y = 1.245; g.add(band);
+    const brim = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.02, 0.12), navyM); brim.position.set(0, 1.235, 0.13); g.add(brim);
+    g.userData = { legs, arms }; g.scale.setScalar(1.25);
+    return g;
+  }
+  (() => {
+    const gt = 0.955, gp = curve.getPointAt(gt), tan = curve.getTangentAt(gt);
+    const g = new THREE.Group(); g.position.copy(gp); g.rotation.y = Math.atan2(-tan.z, tan.x); scene.add(g);
+    [-2.6, 2.6].forEach((z) => {
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.4, 0.5), navyM); pil.position.set(0, 0.9, z); g.add(pil);
+      const cp = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.62), goldM); cp.position.set(0, 2.7, z); g.add(cp);
+      const lamp = glow("#ffe7a8", 1.4, 0.8); lamp.position.set(0, 3.05, z); g.add(lamp);
+    });
+    const booth = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.6, 1.4), lambert("#e9edf0")); booth.position.set(-1.6, 0.7, 3.9); g.add(booth);
+    const broof = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.2, 1.8), navyM); broof.position.set(-1.6, 2.1, 3.9); g.add(broof);
+    const bwin = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.6), new THREE.MeshBasicMaterial({ color: "#ffd98a" })); bwin.position.set(-0.79, 1.3, 3.9); bwin.rotation.y = Math.PI / 2; g.add(bwin);
+    const pivot = new THREE.Group(); pivot.position.set(0, 1.1, 2.6); g.add(pivot);
+    const sc = document.createElement("canvas"); sc.width = 256; sc.height = 16; const sx = sc.getContext("2d");
+    for (let k = 0; k < 8; k++) { sx.fillStyle = k % 2 ? "#ffffff" : "#1d2a3a"; sx.fillRect(k * 32, 0, 32, 16); }
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 5.0), new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(sc) })); arm.position.z = -2.5; pivot.add(arm);
+    const sl = label("InfoSec", { h: 0.6, accent: "#a9b4bf" }); sl.position.set(-1.6, 3.1, 3.9); g.add(sl);
+    const posted = [3.2, -3.2].map((z) => { const gd = makeGuard(); gd.position.set(0.9, 0, z); gd.rotation.y = -Math.PI / 2; g.add(gd); return gd; });
+    // Guards on patrol around the factory hilltop, and two at the entrance
+    const patrol = [0, 1, 2].map(() => { const gd = makeGuard(); scene.add(gd); return gd; });
+    const door = [1.6, -1.6].map((z) => { const gd = makeGuard(); gd.position.set(CITADEL.x - 8.9, CITADEL.y + 0.15, CITADEL.z + z); gd.rotation.y = -Math.PI / 2; scene.add(gd); return gd; });
+    let lift = 0;
+    extras.push({ update(t, dt) {
+      const open = carT > 0.93 || current === LAST ? 1 : 0;
+      lift += (open - lift) * Math.min(1, dt * 1.5);
+      pivot.rotation.x = lift * 1.35;
+      posted.forEach((gd, k) => {
+        gd.rotation.y = -Math.PI / 2 + Math.sin(t * 0.5 + k * 2) * 0.25;
+        gd.userData.arms[k].rotation.x = lift > 0.5 && k === 0 ? -2.6 + Math.sin(t * 6) * 0.35 : 0;
+      });
+      patrol.forEach((gd, k) => {
+        const a = t * 0.18 + k * 2.1, r = 7.9;
+        gd.position.set(CITADEL.x + Math.cos(a) * r, CITADEL.y + 0.15, CITADEL.z + Math.sin(a) * r);
+        gd.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
+        const sw = Math.sin(t * 5 + k) * 0.5;
+        gd.userData.legs[0].rotation.x = sw; gd.userData.legs[1].rotation.x = -sw;
+        gd.userData.arms[0].rotation.x = -sw * 0.6; gd.userData.arms[1].rotation.x = sw * 0.6;
+      });
+      door.forEach((gd, k) => { gd.rotation.y = -Math.PI / 2 + Math.sin(t * 0.4 + k * 3) * 0.3; });
+    } });
+  })();
+
+  // ---------- Hot air balloon, wandering over whichever stop is active ----------
+  (() => {
+    const g = new THREE.Group(); scene.add(g);
+    const R = 2.7, prof = [];
+    for (let i = 0; i <= 28; i++) {
+      const a = 0.1 + 0.9 * (i / 28);
+      let r = Math.sin(Math.PI * a) * R; const y = -Math.cos(Math.PI * a) * R * 1.12;
+      if (a < 0.4) r *= 0.42 + 0.58 * smooth(0.1, 0.4, a);
+      prof.push(new THREE.Vector2(Math.max(r, i === 28 ? 0 : 0.45), y));
+    }
+    const c = document.createElement("canvas"); c.width = 1024; c.height = 512; const x = c.getContext("2d");
+    for (let k = 0; k < 12; k++) { x.fillStyle = k % 2 ? "#1f63b0" : "#f2b33d"; x.fillRect(k * (1024 / 12), 0, 1024 / 12 + 1, 512); }
+    x.fillStyle = "#f2b33d"; x.fillRect(0, 0, 1024, 36);
+    x.fillStyle = "#f5f2e8"; x.fillRect(0, 222, 1024, 76);
+    x.fillStyle = "#1f63b0"; x.fillRect(0, 218, 1024, 6); x.fillRect(0, 296, 1024, 6);
+    x.font = "900 54px Archivo, Arial, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+    for (let k = 0; k < 4; k++) x.fillText("ROVO", 128 + k * 256, 262);
+    const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+    const env = new THREE.Mesh(new THREE.LatheGeometry(prof, 36), new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, emissive: "#ffffff", emissiveMap: tex, emissiveIntensity: 0.16 }));
+    g.add(env);
+    const bottomY = prof[0].y;
+    const basket = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.7, 1.0), lambert("#7a5230")); basket.position.y = bottomY - 1.55; g.add(basket);
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.1, 1.08), lambert("#1f63b0")); rim.position.y = bottomY - 1.2; g.add(rim);
+    const rp = [];
+    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sz]) => { rp.push(sx * 0.48, bottomY - 1.2, sz * 0.48, sx * 0.32, bottomY + 0.05, sz * 0.32); });
+    const rg = new THREE.BufferGeometry(); rg.setAttribute("position", new THREE.Float32BufferAttribute(rp, 3));
+    g.add(new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: "#3a2a1a" })));
+    [0.22, -0.22].forEach((z) => { const h = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), greenMat); h.position.set(0.1, bottomY - 0.98, z); g.add(h); });
+    const flame = glow("#ff9a3c", 1.6, 0.9); flame.position.y = bottomY - 0.35; g.add(flame);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.45, 8), new THREE.MeshBasicMaterial({ color: "#ffcf6a" })); cone.position.y = bottomY - 0.5; g.add(cone);
+    g.position.set(-58, 24, -14);
+    const vel = new THREE.Vector3(), target = new THREE.Vector3(), want = new THREE.Vector3();
+    let next = 0, burn = 0;
+    function pick(t) {
+      if (current === LAST) {
+        const a = Math.random() * Math.PI * 2, r = 16 + Math.random() * 18;
+        target.set(CITADEL.x + Math.cos(a) * r - 6, 27 + Math.random() * 8, CITADEL.z + Math.sin(a) * r);
+      } else {
+        const c0 = anchors[current].p;
+        target.set(c0.x + (Math.random() - 0.5) * 50, 15 + Math.random() * 14, c0.z + (Math.random() - 0.5) * 36 - 6);
+      }
+      next = t + 7 + Math.random() * 9;
+    }
+    extras.push({ update(t, dt) {
+      if (t > next) pick(t);
+      want.copy(target).sub(g.position); const d = want.length();
+      want.setLength(Math.min(3.4, d * 0.35));
+      vel.lerp(want, Math.min(1, dt * 0.35));
+      g.position.addScaledVector(vel, dt);
+      g.rotation.y += dt * 0.08; g.rotation.z = Math.sin(t * 0.6) * 0.04; g.rotation.x = Math.sin(t * 0.45) * 0.03;
+      if (Math.random() < dt * 0.25) burn = 1.2;
+      burn = Math.max(0, burn - dt);
+      flame.material.opacity = burn > 0 ? 0.7 + Math.random() * 0.3 : 0.25 + Math.random() * 0.1;
+      flame.scale.setScalar(burn > 0 ? 2.2 : 1.2); cone.visible = burn > 0;
+    } });
+  })();
+
+  // ---------- Your Jeep (a human driver; an autopilot halo appears as autonomy grows) ----------
+  function makeCar() {
+    const g = new THREE.Group();
+    const blue = lambert("#1f45b8"), black = lambert("#16181b"), dark = lambert("#2a2d31"), tyre = lambert("#141414");
+    const glass = new THREE.MeshLambertMaterial({ color: "#2b3946", transparent: true, opacity: 0.5 });
+    const lampM = new THREE.MeshBasicMaterial({ color: "#fff3c4" }), tailM = new THREE.MeshBasicMaterial({ color: "#e0352b" });
+    const body = new THREE.Group(); g.add(body);
+    const tub = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.5, 0.92), blue); tub.position.y = 0.66; body.add(tub);
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.1, 0.9), blue); hood.position.set(0.63, 0.94, 0); hood.rotation.z = -0.06; body.add(hood);
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.4, 0.9), blue); grille.position.set(0.97, 0.72, 0); body.add(grille);
+    for (let k = 0; k < 7; k++) { const slot = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.24, 0.045), black); slot.position.set(1.005, 0.74, -0.21 + k * 0.07); body.add(slot); }
+    [-0.33, 0.33].forEach((z) => {
+      const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.05, 16), lampM); hl.rotation.z = Math.PI / 2; hl.position.set(1.0, 0.76, z); body.add(hl);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.08), tailM); tl.position.set(-0.985, 0.74, z * 1.2); body.add(tl);
+    });
+    const wsh = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.42, 0.86), glass); wsh.position.set(0.28, 1.12, 0); wsh.rotation.z = 0.12; body.add(wsh);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.4, 0.88), glass); cabin.position.set(-0.36, 1.12, 0); body.add(cabin);
+    const softTop = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.09, 0.95), black); softTop.position.set(-0.34, 1.36, 0); body.add(softTop);
+    const rearTop = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.94), black); rearTop.position.set(-0.96, 1.13, 0); body.add(rearTop);
+    [-0.45, 0.45].forEach((z) => { [0.24, -0.25].forEach((x) => { const pil = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.04), black); pil.position.set(x, 1.12, z); body.add(pil); }); });
+    const bumpF = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 1.04), black); bumpF.position.set(1.02, 0.42, 0); body.add(bumpF);
+    const bumpR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 1.0), black); bumpR.position.set(-1.0, 0.42, 0); body.add(bumpR);
+    const spare = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.18, 18), tyre); spare.rotation.z = Math.PI / 2; spare.position.set(-1.1, 0.92, 0); body.add(spare);
+    const spareHub = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.2, 6), dark); spareHub.rotation.z = Math.PI / 2; spareHub.position.copy(spare.position); body.add(spareHub);
+    // Road-trip tag, front and back
+    const pc = document.createElement("canvas"); pc.width = 512; pc.height = 256; const px = pc.getContext("2d");
+    px.fillStyle = "#f7f5ef"; rr(px, 4, 4, 504, 248, 22); px.fill();
+    px.strokeStyle = "#1c2b4a"; px.lineWidth = 8; rr(px, 12, 12, 488, 232, 16); px.stroke();
+    px.fillStyle = "#1c2b4a"; px.textAlign = "center"; px.textBaseline = "middle";
+    px.font = "700 40px Archivo, Arial, sans-serif"; px.fillText("ENTERPRISE", 256, 52);
+    px.font = "900 104px Archivo, Arial, sans-serif"; px.fillText("ROVO-01", 256, 150);
+    px.font = "600 24px 'IBM Plex Mono', monospace"; px.fillText("GOVERNED · AUDITED", 256, 222);
+    const plateTex = new THREE.CanvasTexture(pc); plateTex.anisotropy = 8;
+    const plateMat = new THREE.MeshBasicMaterial({ map: plateTex, side: THREE.DoubleSide });
+    const rearPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.23), plateMat); rearPlate.rotation.y = -Math.PI / 2; rearPlate.position.set(-1.07, 0.6, 0); body.add(rearPlate);
+    const frontPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.21), plateMat); frontPlate.rotation.y = Math.PI / 2; frontPlate.position.set(1.1, 0.42, 0); body.add(frontPlate);
+    g.userData.plateTex = plateTex; g.userData.plateCanvas = pc;
+    const driver = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), greenMat); driver.position.set(0.0, 1.12, 0.2); body.add(driver);
+    const wheels = [];
+    [[0.62, 0.47], [0.62, -0.47], [-0.62, 0.47], [-0.62, -0.47]].forEach(([x, z]) => {
+      const flare = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.07, 0.2), dark); flare.position.set(x, 0.8, z * 1.06); body.add(flare);
+      const hub = new THREE.Group(); hub.position.set(x, 0.29, z);
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.22, 18), tyre); w.rotation.x = Math.PI / 2; hub.add(w);
+      const rimm = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.235, 6), black); rimm.rotation.x = Math.PI / 2; hub.add(rimm);
+      g.add(hub); wheels.push(hub);
+    });
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.05, 8, 32), new THREE.MeshBasicMaterial({ color: "#ffc44d", transparent: true, opacity: 0 }));
+    halo.rotation.x = Math.PI / 2; halo.position.set(-0.3, 1.78, 0); g.add(halo);
+    const hgl = glow("#ffbf4a", 1.6, 0); hgl.position.copy(halo.position); g.add(hgl);
+    const beamsGlow = glow("#fff3c4", 1.4, 0.5); beamsGlow.position.set(1.12, 0.76, 0); g.add(beamsGlow);
+    g.userData = { wheels, halo, hgl, body, plateTex };
+    g.rotation.order = "YZX";
+    return g;
+  }
+  const car = makeCar(); scene.add(car);
+  if (document.fonts) document.fonts.ready.then(() => { const old = car.userData.plateTex; const fresh = makeCar().userData.plateTex; old.image = fresh.image; old.needsUpdate = true; });
+
+  // ---------- Night: stars, headlights, bats and an original fire-breathing dragon ----------
+  const STARN = 1400, starGeo = new THREE.BufferGeometry(), starPos = new Float32Array(STARN * 3);
+  for (let k = 0; k < STARN; k++) {
+    const th = rand() * Math.PI * 2, y = 0.04 + rand() * 0.96, r = Math.sqrt(1 - y * y);
+    starPos.set([Math.cos(th) * r * 440, y * 440, Math.sin(th) * r * 440], k * 3);
+  }
+  starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+  const starMat = new THREE.PointsMaterial({ size: 2.4, map: glowTex, color: "#e8eeff", transparent: true, opacity: 0, depthWrite: false, fog: false });
+  const stars = new THREE.Points(starGeo, starMat); scene.add(stars);
+
+  const headlight = new THREE.SpotLight("#fff1c8", 0, 45, 0.5, 0.6, 1); headlight.position.set(1.05, 0.8, 0); car.add(headlight);
+  headlight.target.position.set(12, -1.2, 0); car.add(headlight.target);
+  nightHooks.push((n) => { headlight.intensity = n * 2.4; });
+
+  // Bats: a small colony fluttering around every stop
+  function makeBat() {
+    const g = new THREE.Group(), dark = lambert("#1d1a24"), memM = new THREE.MeshLambertMaterial({ color: "#2e2636", side: THREE.DoubleSide });
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), dark); b.scale.set(1.3, 0.85, 0.85); g.add(b);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), dark); h.position.set(0.18, 0.04, 0); g.add(h);
+    [-0.05, 0.05].forEach((z) => { const e = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.11, 4), dark); e.position.set(0.18, 0.15, z); g.add(e); });
+    const eyeM = new THREE.MeshBasicMaterial({ color: "#ff5a3a" });
+    [-0.04, 0.04].forEach((z) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 4), eyeM); e.position.set(0.26, 0.06, z); g.add(e); });
+    const P = [[0.12, 0.02], [0.06, 0.35], [0.02, 0.72], [-0.1, 0.56], [-0.06, 0.44], [-0.18, 0.34], [-0.12, 0.2], [-0.18, 0.04]];
+    const pos = []; for (let i = 0; i < P.length - 1; i++) pos.push(-0.02, 0, 0.01, P[i][0], 0, P[i][1], P[i + 1][0], 0, P[i + 1][1]);
+    const wg = new THREE.BufferGeometry(); wg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); wg.computeVertexNormals();
+    const mk = (sz) => { const pv = new THREE.Group(); pv.add(new THREE.Mesh(wg, memM)); pv.scale.z = sz; g.add(pv); return pv; };
+    return { g, l: mk(1), r: mk(-1) };
+  }
+  const bats = [];
+  [0, 1, 2, 3, 4, 5].map((i) => anchors[i].p.clone()).concat([CITADEL.clone()]).forEach((c) => {
+    for (let k = 0; k < 4; k++) {
+      const b = makeBat(); b.g.visible = false; scene.add(b.g);
+      const ph = rand() * 6, rx = 5 + rand() * 7, rz = 4 + rand() * 6, h = c.y + 5 + rand() * 5, sp = 0.5 + rand() * 0.4;
+      bats.push({ g: b.g, l: b.l, r: b.r, ph, size: 1.5 + rand() * 0.6,
+        path: (t, out) => { const a = t * sp + ph; return out.set(c.x + Math.sin(a * 1.3) * rx + Math.sin(t * 3.1 + ph) * 1.1, h + Math.sin(t * 2.3 + ph) * 1.4 + Math.sin(a * 2.1) * 1.6, c.z + Math.cos(a) * rz + Math.cos(t * 2.7 + ph) * 1.1); } });
+    }
+  });
+
+  // The dragon: an original design in deep green and bronze
+  const dragon = (() => {
+    const all = [];
+    const scaleM = lambert("#1d3b2a", { flatShading: true, emissive: "#06100a" });
+    const bellyM = lambert("#c08a3e", { flatShading: true, emissive: "#2a1a08" });
+    const hornM = lambert("#efe6cc", { flatShading: true });
+    const memM = new THREE.MeshLambertMaterial({ color: "#c9984a", side: THREE.DoubleSide, emissive: "#3a2408", flatShading: true });
+    const R = [0.36, 0.42, 0.5, 0.7, 0.82, 0.85, 0.78, 0.62, 0.5, 0.4, 0.31, 0.23, 0.16, 0.1];
+    const segs = R.map((r, k) => {
+      const g = new THREE.Group();
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), scaleM); m.scale.set(r, r * 0.88, r * 1.7); g.add(m);
+      const bl = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), bellyM); bl.scale.set(r * 0.78, r * 0.55, r * 1.5); bl.position.y = -r * 0.38; g.add(bl);
+      if (k > 0 && k < 12) { const sp = new THREE.Mesh(new THREE.ConeGeometry(r * 0.28, r * 0.9, 4), hornM); sp.position.y = r * 0.95; sp.rotation.x = -0.6; g.add(sp); }
+      scene.add(g); all.push(g); return g;
+    });
+    const spade = new THREE.Mesh(new THREE.OctahedronGeometry(0.35, 0), scaleM); spade.scale.set(1.3, 0.18, 1.1); spade.position.z = -0.3; segs[R.length - 1].add(spade);
+    [[3, 0.32, 0.5], [6, 0.45, 0.7]].forEach(([k, x, len]) => [-1, 1].forEach((sd) => {
+      const leg = new THREE.Mesh(new THREE.ConeGeometry(0.13, len, 5), bellyM); leg.rotation.x = -Math.PI / 2 - 0.4; leg.position.set(sd * x, -R[k] * 0.8, -0.15); segs[k].add(leg);
+    }));
+    const head = new THREE.Group(); scene.add(head); all.push(head);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), scaleM); skull.scale.set(0.95, 0.75, 1.15); head.add(skull);
+    const snout = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.2, 6), scaleM); snout.rotation.x = Math.PI / 2; snout.scale.set(1, 1, 0.7); snout.position.set(0, 0.02, 0.85); head.add(snout);
+    const jaw = new THREE.Group(); jaw.position.set(0, -0.2, 0.25); head.add(jaw);
+    const jm = new THREE.Mesh(new THREE.ConeGeometry(0.26, 1.0, 6), bellyM); jm.rotation.x = Math.PI / 2; jm.scale.set(1, 1, 0.5); jm.position.z = 0.5; jaw.add(jm);
+    [-1, 1].forEach((sd) => {
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.9, 5), hornM); horn.position.set(sd * 0.24, 0.32, -0.25); horn.rotation.set(-1.05, 0, sd * -0.25); head.add(horn);
+      const eye = glow("#ffb340", 0.45, 0.95); eye.position.set(sd * 0.27, 0.16, 0.42); head.add(eye);
+    });
+    const mouth = new THREE.Object3D(); mouth.position.set(0, -0.12, 1.5); head.add(mouth);
+    function wing(side) {
+      const g = new THREE.Group(), S = side;
+      const P = [[0, 0, 0], [S * 3.0, 0.5, -0.1], [S * 6.4, 0.3, -1.0], [S * 4.9, 0.1, -1.7], [S * 5.0, 0, -2.8], [S * 3.7, 0, -2.5], [S * 2.8, 0, -3.3], [S * 1.7, 0, -2.3], [S * 0.3, 0, -1.6]];
+      const pos = []; for (let i = 1; i < P.length - 1; i++) pos.push(...P[0], ...P[i], ...P[i + 1]);
+      const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
+      g.add(new THREE.Mesh(geo, memM));
+      const bone = (a, b, r) => {
+        const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.6, r, va.distanceTo(vb), 5), scaleM);
+        m.position.copy(va).add(vb).multiplyScalar(0.5); m.lookAt(vb); m.rotateX(Math.PI / 2); g.add(m);
+      };
+      bone(P[0], P[1], 0.13); [2, 4, 6, 8].forEach((i) => bone(P[1], P[i], 0.07));
+      const claw = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.35, 4), hornM); claw.position.set(...P[1]); claw.position.y += 0.2; g.add(claw);
+      g.position.set(side * 0.55, 0.35, 0.1); segs[3].add(g);
+      return g;
+    }
+    const wl = wing(-1), wr = wing(1);
+    const center = new THREE.Vector3(-30, 0, 0), centerGoal = new THREE.Vector3(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
+    const path = (t, out) => { const a = t * 0.16; return out.set(center.x + Math.sin(a) * 26, center.y + 16 + Math.sin(a * 2 + 1) * 3 + Math.sin(a * 0.7) * 2, center.z + Math.sin(a * 2) * 13); };
+    const flames = [];
+    for (let k = 0; k < 150; k++) { const f = glow("#ffd27a", 1, 0); f.visible = false; scene.add(f); flames.push({ s: f, v: new THREE.Vector3(), life: 0 }); }
+    let fi = 0, breathT = 0, nextBreath = 5;
+    const fireLight = new THREE.PointLight("#ff8a3a", 0, 45, 1.5); scene.add(fireLight);
+    const mouthW = new THREE.Vector3(), headW = new THREE.Vector3(), fwd = new THREE.Vector3();
+    function update(dt, t, nv) {
+      const show = nv > 0.55;
+      all.forEach((o) => { o.visible = show; });
+      if (!show) { fireLight.intensity = 0; flames.forEach((f) => { f.life = 0; f.s.visible = false; }); return; }
+      const c = current === LAST ? CITADEL : anchors[current].p;
+      centerGoal.set(c.x - 4, current === LAST ? CITADEL.y + 12 : 0, c.z - 6);
+      center.lerp(centerGoal, Math.min(1, dt * 0.25));
+      path(t, head.position); head.lookAt(path(t + 0.05, tmp));
+      segs.forEach((g, k) => { const tk = t - (k + 1) * 0.2; path(tk, g.position); g.lookAt(path(tk + 0.05, tmp)); });
+      const flap = Math.sin(t * 2.2) * 0.55 + 0.12; wl.rotation.z = -flap; wr.rotation.z = flap;
+      if (t > nextBreath && breathT <= 0) { breathT = 2.4; nextBreath = t + 8 + Math.random() * 6; }
+      jaw.rotation.x += ((breathT > 0 ? 0.55 : 0.05) - jaw.rotation.x) * Math.min(1, dt * 8);
+      head.updateMatrixWorld(true); mouth.getWorldPosition(mouthW); head.getWorldPosition(headW); fwd.copy(mouthW).sub(headW).normalize();
+      if (breathT > 0) {
+        breathT -= dt;
+        for (let n = 0; n < 5; n++) {
+          const f = flames[fi = (fi + 1) % flames.length];
+          f.s.visible = true; f.s.position.copy(mouthW); f.life = 1;
+          f.v.copy(fwd).multiplyScalar(15 + Math.random() * 5).add(tmp2.set(Math.random() - 0.5, Math.random() - 0.7, Math.random() - 0.5).multiplyScalar(4));
+        }
+        fireLight.position.copy(mouthW).addScaledVector(fwd, 3); fireLight.intensity = 2.2 + Math.random() * 1.2;
+      } else fireLight.intensity *= 0.85;
+      flames.forEach((f) => {
+        if (f.life <= 0) return;
+        f.life -= dt / 1.1; f.s.position.addScaledVector(f.v, dt); f.v.multiplyScalar(0.96); f.v.y += dt * 3;
+        const sz = 0.7 + (1 - f.life) * 3.4; f.s.scale.set(sz, sz, 1);
+        f.s.material.color.set(f.life > 0.65 ? "#ffe39a" : f.life > 0.35 ? "#ff8a2a" : "#b8301c");
+        f.s.material.opacity = Math.max(0, f.life) * 0.95;
+        if (f.life <= 0) f.s.visible = false;
+      });
+    }
+    return { update };
+  })();
+
+  const tA = new THREE.Vector3(), tB = new THREE.Vector3();
+  function updateNight(dt, t) {
+    const nightVis = smooth(0.35, 0.65, nf), dayVis = 1 - nightVis;
+    birdFlock.forEach((b) => { b.g.visible = dayVis > 0.02; b.g.scale.setScalar(b.g.userData.base * Math.max(dayVis, 0.0001)); });
+    bats.forEach((b) => {
+      b.g.visible = nightVis > 0.02; if (!b.g.visible) return;
+      const p = b.path(t, tA), q = b.path(t + 0.04, tB);
+      b.g.position.copy(p);
+      const dx = q.x - p.x, dz = q.z - p.z, dy = q.y - p.y;
+      b.g.rotation.set(0, Math.atan2(-dz, dx), Math.atan2(dy, Math.hypot(dx, dz)) * 0.6, "YZX");
+      b.g.scale.setScalar(b.size * nightVis);
+      const f = Math.sin(t * 22 + b.ph) * 0.9; b.l.rotation.x = -f; b.r.rotation.x = f;
+    });
+    dragon.update(dt, t, nf);
+    nightHooks.forEach((h) => h(nf));
+  }
+  let carT = STOPS[0].t, carGoal = carT, carSpeed = 0, travelSpan = 0.0001;
+  function carPose(t) {
+    const p = curve.getPointAt(t), tan = curve.getTangentAt(t);
+    const side = new THREE.Vector3().crossVectors(tan, up).normalize().multiplyScalar(0.85);
+    return { pos: p.clone().add(side), tan };
+  }
+  function placeCar() {
+    const { pos, tan } = carPose(carT);
+    car.position.copy(pos); car.rotation.y = Math.atan2(-tan.z, tan.x); car.rotation.z = Math.asin(Math.max(-1, Math.min(1, tan.y)));
+  }
+  placeCar();
+
+  // Follower drones (agents) that join the trip as autonomy grows
+  const followers = [];
+  for (let k = 0; k < Math.max(...DRONES_AT.slice(0, LAST)); k++) { const d = makeDrone(0.9); d.visible = false; d.userData.s = 0; scene.add(d); followers.push(d); }
+
+  // ---------- Bullet beacon over the active landmark ----------
+  let beaconSprite = null, beaconAge = 0;
+  const bursts = [];
+  for (let k = 0; k < 40; k++) { const b = glow("#ffd27a", 0.5, 0); b.visible = false; scene.add(b); bursts.push({ b, v: new THREE.Vector3(), life: 0 }); }
+  function burst(at, col) {
+    bursts.forEach((q) => { q.b.visible = true; q.b.position.copy(at); q.b.material.color.set(col); q.v.set(rand() - 0.5, rand() * 0.6 + 0.1, rand() - 0.5).normalize().multiplyScalar(4 + rand() * 4); q.life = 1; });
+  }
+  function beaconAnchor(i) {
+    const lm = landmarks[i];
+    const base = i === AGENT ? lm.g.position : (i === LAST ? CITADEL : anchors[i].mark);
+    return new THREE.Vector3(base.x, base.y + (lm.top || 7) + 1.6, base.z);
+  }
+  function setBeacon(text, i) {
+    if (beaconSprite) { scene.remove(beaconSprite); beaconSprite.material.map.dispose(); beaconSprite.material.dispose(); }
+    beaconSprite = label(text, { h: i === LAST ? 1.6 : 1.05, accent: "#f2b33d", font: "600 50px 'IBM Plex Sans', Arial, sans-serif", bg: "rgba(14,20,18,0.9)" });
+    beaconSprite.position.copy(beaconAnchor(i)); beaconSprite.userData.base = beaconSprite.position.y; beaconSprite.userData.sx = beaconSprite.scale.x; beaconSprite.userData.sy = beaconSprite.scale.y;
+    beaconSprite.scale.set(0.001, 0.001, 1); scene.add(beaconSprite); beaconAge = 0;
+    burst(beaconSprite.position, "#ffd27a");
+  }
+
+  // ---------- Time of day ----------
+  const TOD = [
+    { top: "#5d9fd6", hor: "#d3e8ee", sun: "#fff6e0", el: 0.85, hemi: 0.95, dir: 0.85, tint: "#ffffff", cloud: "#000000" },
+    { top: "#4c86c4", hor: "#f2dcae", sun: "#ffdc98", el: 0.4, hemi: 0.85, dir: 0.8, tint: "#fff3df", cloud: "#2a1a05" },
+    { top: "#2e2c62", hor: "#ff9a62", sun: "#ff8a45", el: 0.05, hemi: 0.62, dir: 0.7, tint: "#ffd2b0", cloud: "#5a2410" },
+  ];
+  let tod = 0, todGoal = 0, nf = 0.5;
+  const cA = new THREE.Color(), cB = new THREE.Color();
+  function lerpHex(a, b, f, out) { return out.copy(cA.set(a)).lerp(cB.set(b), f); }
+  const NIGHT = { top: "#050918", hor: "#18223f", moon: "#cdd8ff", tint: "#6c7aa6", cloud: "#05070f" };
+  const cTmp = new THREE.Color();
+  function applyTOD() {
+    const x = tod * 2, k = Math.min(1, Math.floor(x)), f = x - k, a = TOD[k], b = TOD[Math.min(2, k + 1)];
+    const dark = smooth(0.15, 0.85, nf);
+    lerpHex(a.top, b.top, f, skyU.top.value).lerp(cTmp.set(NIGHT.top), dark);
+    lerpHex(a.hor, b.hor, f, skyU.horizon.value).lerp(cTmp.set(NIGHT.hor), dark);
+    const dayEl = a.el + (b.el - a.el) * f;
+    let el, az;
+    // First half of the change: the sun sinks below the horizon. Second half: the moon rises (and the reverse at dawn).
+    if (nf < 0.5) { const q = smooth(0, 0.5, nf); el = dayEl + (-0.22 - dayEl) * q; az = -0.35; lerpHex(a.sun, b.sun, f, skyU.sunCol.value).lerp(cTmp.set("#ff5a20"), q * 0.8); }
+    else { const q = smooth(0.5, 1, nf); el = -0.22 + 0.84 * q; az = 0.75; skyU.sunCol.value.set(NIGHT.moon).multiplyScalar(0.55 + 0.25 * q); }
+    skyU.sunDir.value.set(Math.cos(el) * Math.cos(az), Math.sin(el) + 0.02, Math.cos(el) * Math.sin(az)).normalize();
+    sun.position.copy(skyU.sunDir.value).multiplyScalar(100); sun.color.copy(skyU.sunCol.value);
+    const above = smooth(-0.12, 0.12, el), dayDir = a.dir + (b.dir - a.dir) * f;
+    sun.intensity = nf < 0.5 ? dayDir * above : 0.42 * above;
+    hemi.intensity = (a.hemi + (b.hemi - a.hemi) * f) * (1 - dark) + 0.32 * dark;
+    hemi.color.copy(skyU.horizon.value).lerp(cB.set(nf > 0.5 ? "#8fa2d8" : "#ffffff"), 0.5);
+    scene.fog.color.copy(skyU.horizon.value); seaU.fogColor.value.copy(skyU.horizon.value);
+    lerpHex(a.tint, b.tint, f, groundMat.color).lerp(cTmp.set(NIGHT.tint), dark); pines.material.color.copy(groundMat.color); rounds.material.color.copy(groundMat.color);
+    lerpHex(a.cloud, b.cloud, f, cloudMat.emissive).lerp(cTmp.set(NIGHT.cloud), dark);
+    cloudMat.color.set("#ffffff").lerp(cTmp.set("#3a4566"), dark);
+    seaU.deep.value.set("#12445c").lerp(cTmp.set("#04121c"), dark); seaU.shallow.value.set("#2e8e98").lerp(cTmp.set("#0d2b3a"), dark);
+    dustMat.opacity = Math.max(0.35 + tod * 0.45, dark * 0.95); dustMat.color.set("#fff2c8").lerp(cTmp.set("#d8ff7a"), dark); dustMat.size = 0.18 + dark * 0.14;
+    starMat.opacity = smooth(0.45, 1, nf);
+  }
+
+  // ---------- Camera director ----------
+  let mode = "frame", driving = false;
+  const goalTarget = new THREE.Vector3(), goalCam = new THREE.Vector3();
+  function frameStop(i) {
+    if (i === LAST) { goalTarget.set(63, 13, 0); goalCam.set(33, 23, 35); return; }
+    const a = anchors[i], lm = landmarks[i];
+    const focus = i === AGENT ? lm.g.position.clone() : a.mark.clone();
+    const mid = focus.clone().lerp(car.position, 0.4);
+    goalTarget.set(mid.x, (lm.top || 7) * 0.45, mid.z);
+    goalCam.copy(mid).addScaledVector(a.side, (i === KANBAN ? 19 : 13) * a.sgn).addScaledVector(a.tan, -9); goalCam.y = (lm.top || 7) * 0.9 + 4;
+  }
+  function chase() {
+    const { pos, tan } = carPose(carT);
+    goalTarget.copy(pos).addScaledVector(tan, 7); goalTarget.y = pos.y + 1.2;
+    goalCam.copy(pos).addScaledVector(tan, -9).add(new THREE.Vector3(0, 5.5, 0));
+    const side = new THREE.Vector3().crossVectors(tan, up).normalize(); goalCam.addScaledVector(side, 3);
+  }
+  let pendingBeacon = null;
+  scene3D.goTo = (i) => {
+    carGoal = STOPS[i].t;
+    travelSpan = Math.max(0.0001, Math.abs(carGoal - carT));
+    todGoal = i / LAST;
+    pendingBeacon = i;
+    signs.forEach((sp, j) => { if (!sp) return; sp.material.map.dispose(); sp.material.map = signTexture(STOPS[j], j === i); sp.material.needsUpdate = true; });
+    $("mOverview").setAttribute("aria-pressed", "false");
+    if (reduceMotion) { carT = carGoal; placeCar(); driving = false; arrive(); frameStop(i); controls.target.copy(goalTarget); camera.position.copy(goalCam); mode = "frame"; }
+    else if (travelSpan < 0.0005 && mode === "intro") { carT = carGoal; placeCar(); driving = false; arrive(); }
+    else if (travelSpan < 0.0005) { carT = carGoal; placeCar(); driving = false; arrive(); frameStop(i); mode = "frame"; }
+    else { driving = true; mode = "chase"; cardTravel(true); }
+  };
+  scene3D.beacon = (text, i) => setBeacon(text, i);
+  scene3D.leaveIntro = () => { if (mode === "intro") { mode = "frame"; frameStop(current); } };
+  scene3D.overview = () => {
+    mode = "frame"; goalTarget.set(-8, 0, 0); goalCam.set(-14, 92, 98);
+    $("mOverview").setAttribute("aria-pressed", "true");
+  };
+  function arrive() {
+    cardTravel(false);
+    if (current >= TOOLS) revealT = Math.max(revealT, STOPS[current].t + 0.004);
+    if (pendingBeacon !== null) { setBeacon(STOPS[pendingBeacon].bullets[bulletIdx], pendingBeacon); pendingBeacon = null; }
+  }
+  controls.addEventListener("start", () => { mode = "free"; $("mOverview").setAttribute("aria-pressed", "false"); });
+
+  // Picking signs and landmarks
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const pickables = []; signs.forEach((s) => s && pickables.push(s));
+  landmarks.forEach((lm, i) => lm.g.traverse((o) => { if (o.isMesh) { o.userData.stop = i; pickables.push(o); } }));
+  let down = null;
+  canvas.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
+  canvas.addEventListener("pointerup", (e) => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(pickables, false)[0];
+    if (!hit) return;
+    const i = hit.object.userData.i ?? hit.object.userData.stop;
+    if (i !== undefined) select(i);
+  });
+
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < 640 ? 62 : 45; camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize); resize();
+
+  // Opening shot
+  // Opening shot: low behind the Jeep, looking at the "ROVO-01" tag, with a slow push-in
+  {
+    const { pos, tan } = carPose(carT);
+    const side = new THREE.Vector3().crossVectors(tan, up).normalize();
+    goalTarget.copy(pos).addScaledVector(tan, -1.07); goalTarget.y = pos.y + 0.62;
+    goalCam.copy(pos).addScaledVector(tan, -3.1).addScaledVector(side, 0.25); goalCam.y = pos.y + 0.8;
+    camera.position.copy(pos).addScaledVector(tan, -7.5).addScaledVector(side, 1.2); camera.position.y = pos.y + 1.9;
+    controls.target.copy(goalTarget);
+    mode = "intro";
+    if (reduceMotion) camera.position.copy(goalCam);
+  }
+  applyTOD();
+  if (document.fonts) document.fonts.ready.then(() => signs.forEach((sp, j) => { if (!sp) return; sp.material.map.dispose(); sp.material.map = signTexture(STOPS[j], j === current); sp.material.needsUpdate = true; }));
+
+  const clock = new THREE.Clock(); let time = 0, running = true;
+  document.addEventListener("visibilitychange", () => { running = !document.hidden; clock.getDelta(); });
+  const routeLen = curve.getLength();
+  renderer.setAnimationLoop(() => {
+    if (!running) return;
+    const dt = Math.min(clock.getDelta(), 0.1); time += dt;
+    const amb = reduceMotion ? 0.25 : 1;
+
+    // Drive the car toward its goal stop
+    if (driving) {
+      const diff = carGoal - carT, dir = Math.sign(diff);
+      const maxV = Math.max(0.03, travelSpan / 3.2);
+      const want = Math.min(maxV, Math.abs(diff) * 2.4 + 0.004);
+      carSpeed += (want - carSpeed) * Math.min(1, dt * 3);
+      const step = Math.min(Math.abs(diff), carSpeed * dt);
+      carT += dir * step;
+      car.userData.wheels.forEach((w) => { w.rotation.z -= (step * routeLen) / 0.29 * dir; });
+      placeCar(); if (mode === "chase") chase();
+      if (current >= TOOLS) revealT = Math.max(revealT, carT);
+      if (Math.abs(carGoal - carT) < 0.0004) { carT = carGoal; carSpeed = 0; placeCar(); driving = false; if (mode === "chase") { mode = "frame"; frameStop(current); } arrive(); }
+    }
+    if (mode !== "free") {
+      const k = mode === "chase" ? 0.08 : mode === "intro" ? 0.012 : 0.04;
+      controls.target.lerp(goalTarget, k); camera.position.lerp(goalCam, k);
+      if (mode === "frame" && !reduceMotion) { camera.position.x += Math.sin(time * 0.25) * 0.01; camera.position.y += Math.sin(time * 0.35) * 0.006; }
+    }
+    car.userData.body.position.y = Math.sin(time * 9) * 0.008 * amb;
+
+    // Autonomy: halo over the car and follower drones
+    const autonomy = Math.min(1, tod * 1.0);
+    car.userData.halo.material.opacity += (((current >= TOOLS) ? 0.9 : 0) - car.userData.halo.material.opacity) * dt * 2;
+    car.userData.hgl.material.opacity = car.userData.halo.material.opacity * 0.6;
+    car.userData.halo.rotation.z = time * 2;
+    const nFollow = current === LAST ? 0 : DRONES_AT[current];
+    followers.forEach((d, k) => {
+      const target = k < nFollow ? 1 : 0; d.userData.s += (target - d.userData.s) * Math.min(1, dt * 2.5);
+      d.visible = d.userData.s > 0.02; if (!d.visible) return;
+      const a = time * 0.8 + k * (Math.PI * 2 / Math.max(1, nFollow));
+      const tgt = car.position.clone().add(new THREE.Vector3(Math.cos(a) * 2.2, 2.4 + Math.sin(time * 2 + k) * 0.3, Math.sin(a) * 2.2));
+      d.position.lerp(tgt, Math.min(1, dt * 4)); d.scale.setScalar(0.9 * d.userData.s);
+      d.userData.rotors.forEach((r) => r.rotation.y = time * 40);
+    });
+    destDrones.forEach((d, k) => {
+      d.visible = current === LAST || mode === "free" || tod > 0.95;
+      const a = time * (0.3 + (k % 3) * 0.08) + k * 0.7, rad = 9 + (k % 4) * 2.5;
+      d.position.set(CITADEL.x + Math.cos(a) * rad, CITADEL.y + 6 + (k % 5) * 2 + Math.sin(time + k) * 0.6, CITADEL.z + Math.sin(a) * rad);
+      d.rotation.y = -a; d.userData.rotors.forEach((r) => r.rotation.y = time * 40);
+    });
+
+    updateRails(dt);
+    tod += (todGoal - tod) * Math.min(1, dt * 0.9);
+    nf += Math.sign(nightGoal - nf) * Math.min(Math.abs(nightGoal - nf), dt * 0.22);
+    applyTOD();
+    seaU.time.value = time * amb;
+    landmarks.forEach((lm, i) => lm.update(time * amb, i === current, dt));
+    extras.forEach((x) => x.update(time * amb, dt));
+    clouds.forEach((c) => { c.g.position.x += c.v * dt * amb; if (c.g.position.x > 170) c.g.position.x = -170; });
+    updateBirds(time * amb);
+    updateNight(dt, time * amb);
+    for (let k = 0; k < DUST; k++) { const d = dustBase[k]; dustPos[k * 3] = d[0] + Math.sin(time * 0.3 + d[3]) * 1.2; dustPos[k * 3 + 1] = d[1] + Math.sin(time * 0.5 + d[3] * 2) * 0.6; dustPos[k * 3 + 2] = d[2] + Math.cos(time * 0.27 + d[3]) * 1.2; }
+    dustGeo.attributes.position.needsUpdate = true;
+
+    if (beaconSprite) {
+      beaconAge += dt;
+      const e = Math.min(1, beaconAge / 0.6), over = 1 + Math.sin(e * Math.PI) * 0.12;
+      const s = reduceMotion ? 1 : (1 - Math.pow(1 - e, 3)) * over;
+      beaconSprite.scale.set(beaconSprite.userData.sx * s, beaconSprite.userData.sy * s, 1);
+      beaconSprite.position.y = beaconSprite.userData.base + Math.sin(time * 1.6) * 0.15;
+    }
+    bursts.forEach((q) => { if (q.life <= 0) return; q.life -= dt * 1.4; q.b.position.addScaledVector(q.v, dt); q.v.multiplyScalar(0.94); q.b.material.opacity = Math.max(0, q.life); if (q.life <= 0) q.b.visible = false; });
+
+    sky.position.copy(camera.position); stars.position.copy(camera.position);
+    controls.update();
+    renderer.render(scene, camera);
+  });
+}
+
+try { initScene(); }
+catch (err) {
+  const d = document.createElement("div"); d.className = "err";
+  d.textContent = "The 3D road needs WebGL, which this browser isn't providing. The stop cards still work with the arrow keys.";
+  document.getElementById("app").appendChild(d);
+}
+select(0);
+</script>
+
+</body></html>
